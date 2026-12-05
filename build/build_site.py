@@ -70,7 +70,25 @@ TILE_W, TILE_Q = 700, 80       # category menu cover
 WA   = "212661793236"          # WhatsApp number the order is sent to
 WA3  = "+212 661 793 236"
 SITE = "https://koutadeals.com"
-SHARE_TXT = SITE
+SHARE_TXT = (u"D\u00e9couvrez la boutique Kouta Deals : de jolies trouvailles \u00e0 petits prix, "
+             u"livraison gratuite \u00e0 Essaouira !\n" + SITE)
+INSTAGRAM_URL = "https://www.instagram.com/koutadeals/"
+FACEBOOK_URL = ""                  # the Facebook page link goes here, the icon appears with it
+SOC_IG = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
+          'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+          '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/>'
+          '<circle cx="17.2" cy="6.8" r="0.9" fill="currentColor" stroke="none"/></svg>')
+SOC_FB = ('<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'
+          '<path d="M13.5 21v-7.6h2.6l.4-3h-3V8.5c0-.9.3-1.5 1.5-1.5h1.6V4.3c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H7.9v3h2.6V21h3z"/></svg>')
+
+def social_html():
+    out = ('<div class="social">\n    <a href="%s" target="_blank" rel="noopener" '
+           'aria-label="Instagram @koutadeals">%s</a>\n' % (INSTAGRAM_URL, SOC_IG))
+    if FACEBOOK_URL:
+        out += ('    <a href="%s" target="_blank" rel="noopener" aria-label="Facebook">%s</a>\n'
+                % (FACEBOOK_URL, SOC_FB))
+    return out + '  </div>\n'
+
 SHARE_ICON = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
               'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" '
               'aria-hidden="true"><circle cx="18" cy="5" r="2.6"/>'
@@ -633,6 +651,8 @@ def main():
                 problems.append("no _1 hero photo: %s" % style)
         prix = (r.get("prix") or "").strip()
         cur  = (r.get("cur") or "").strip() or "MAD"   # blank cell -> MAD
+        if cur.upper() == "MAD":
+            cur = "DH"                                 # shown as DH on the shop
         old_html, off_html = old_price_html((r.get("ancien") or "").strip(), prix, cur)
         tal   = (r.get("tailles") or "").strip()
         sizes = sizes_of(tal)
@@ -891,6 +911,7 @@ def main():
                    .replace("{{WA}}",    WA) \
                    .replace("{{WA3}}",   WA3) \
                    .replace("{{SHARE}}", quote(SHARE_TXT, safe="")) \
+                   .replace("{{SOCIAL}}", social_html()) \
                    .replace("{{OGIMG}}", SITE + "/" + SHARE_IMG) \
                    .replace("{{SITE}}",  SITE)
 
@@ -963,6 +984,10 @@ PRODUCT_PAGE = u"""<!doctype html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title} &middot; Kouta Deals</title>
 <meta name="description" content="{desc}">
@@ -1026,6 +1051,10 @@ STORY_PAGE = r"""<!doctype html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kouta Deals &mdash; Notre histoire</title>
 <meta name="description" content="Kouta Deals, c'est une histoire personnelle devenue une aventure &agrave; partager.">
@@ -1150,6 +1179,10 @@ AVIS_PAGE = r"""<!doctype html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kouta Deals &mdash; Votre avis</title>
 <meta name="theme-color" content="#FBF6F1">
@@ -1376,9 +1409,13 @@ TEMPLATE = r"""<!doctype html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kouta Deals — Boutique</title>
-<meta name="description" content="Kouta Deals — pyjamas, collants et linge de maison. Commandes par WhatsApp.">
+<meta name="description" content="Kouta Deals, boutique en ligne à Essaouira : pyjamas, linge de maison, beauté et maquillage, enfants, voyage et bagages, maison et cuisine, mode, chaussettes et collants. Commandes par WhatsApp.">
 <meta name="theme-color" content="#FBF6F1">
 <meta name="format-detection" content="telephone=no">
 <link rel="canonical" href="{{SITE}}/">
@@ -1739,6 +1776,15 @@ footer .num { font-family:var(--display); font-size:17px; color:var(--deep); fon
 footer .num a { color:inherit; text-decoration:none; border-bottom:1px solid var(--line); padding-bottom:1px; }
 footer .num a:hover { color:var(--gold); border-bottom-color:var(--gold); }
 
+/* social icons */
+.social { display:flex; justify-content:center; gap:14px; margin:12px 0 2px; }
+.social a { display:inline-flex; width:34px; height:34px; align-items:center; justify-content:center;
+            color:var(--deep); border:1px solid var(--line); border-radius:50%; background:var(--surface);
+            transition:color .15s, border-color .15s; }
+.social a:hover { color:var(--gold); border-color:var(--gold); }
+.social svg { width:17px; height:17px; }
+footer .social { margin:14px 0 4px; }
+
 /* pinned basket summary */
 .sumbar { position:fixed; left:0; right:0; bottom:0; z-index:9; background:var(--surface);
           border-top:1px solid var(--ok); display:flex; align-items:center; gap:14px;
@@ -1761,7 +1807,7 @@ footer .num a:hover { color:var(--gold); border-bottom-color:var(--gold); }
       <p class="eyebrow">Catalogue 2026</p>
       <h1>KOUTA DEALS</h1>
       <p class="tag">Iconic &middot; Chic &middot; Timeless</p>
-      <div class="rule"></div>
+{{SOCIAL}}      <div class="rule"></div>
       <p class="tag">Choisissez une cat&eacute;gorie</p>
     </header>
     <form class="srch" role="search" onsubmit="return false;">
@@ -1791,7 +1837,7 @@ footer .num a:hover { color:var(--gold); border-bottom-color:var(--gold); }
       <p class="num"><a href="https://wa.me/{{WA}}">{{WA3}}</a></p>
       <p class="hours">Horaires de r&eacute;ponse&nbsp;: tous les jours de 09h00 &agrave; 21h00, sauf jours de f&ecirc;tes religieuses.</p>
       <p>Livraison gratuite sur Essaouira</p>
-    </footer>
+{{SOCIAL}}    </footer>
   </section>
 
   <section id="cat" hidden>
@@ -1844,7 +1890,7 @@ footer .num a:hover { color:var(--gold); border-bottom-color:var(--gold); }
 </div>
 <script>
 (function(){
-  var WA='{{WA}}', CUR='MAD', FAMS={{FAMS}}, LEGACY={{LEGACY}}, SZFAMS={{SZFAMS}};
+  var WA='{{WA}}', CUR='DH', FAMS={{FAMS}}, LEGACY={{LEGACY}}, SZFAMS={{SZFAMS}};
   var SEAS=['Été', 'Demi-saison', 'Hiver'];
   var home=document.getElementById('home'), catv=document.getElementById('cat'),
       cartv=document.getElementById('cart');
