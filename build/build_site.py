@@ -73,7 +73,7 @@ SITE = "https://koutadeals.com"
 SHARE_TXT = (u"D\u00e9couvrez la boutique Kouta Deals : de jolies trouvailles \u00e0 petits prix, "
              u"livraison gratuite \u00e0 Essaouira !\n" + SITE)
 INSTAGRAM_URL = "https://www.instagram.com/koutadeals/"
-FACEBOOK_URL = ""                  # the Facebook page link goes here, the icon appears with it
+FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61564806513855"                  # the Facebook page link goes here, the icon appears with it
 SOC_IG = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
           'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
           '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/>'
