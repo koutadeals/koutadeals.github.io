@@ -12,7 +12,7 @@ high resolution and the phone only downloads what is on screen.
 
 Usage:  python3 build_shop.py [outdir]      (default: site)
 """
-import os, re, sys, html, glob, shutil, collections, unicodedata
+import os, re, sys, html, glob, shutil, collections, unicodedata, datetime, subprocess
 from urllib.parse import quote
 from PIL import Image, ImageOps, ImageDraw, ImageFont
 
@@ -56,6 +56,10 @@ def fetch_rows():
         row = list(row) + [""] * (len(head) - len(row))
         out.append(dict(zip(head, row)))
     return out
+
+NEWS_MAX = 8                   # how many pieces "Nouveautés" shows
+PACK_RE  = re.compile(r"\b(lots?|packs?|sets?)\b", re.I)   # a title with one of these words is a pack
+PACK_NOT = re.compile(r"\bsets?\s+(de\s+table|barbecue)\b", re.I)   # ...except these (not packs)
 
 SOLD_MAX = 20                  # sold pieces kept on the page, per category
 
@@ -360,10 +364,10 @@ def build_avis(rows, shots):
         shot = ""
         hit  = shots.get(norm(a["prod"])) if a["prod"] else None
         if hit:
-            shot = ('<div class="aprod"><img src="%s" alt="" loading="lazy" width="50" height="66">'
+            shot = ('<div class="aprod"><img src="%s" alt="%s" loading="lazy" width="50" height="66">'
                     '<div><div class="pn">%s</div><div class="pp">%s</div></div></div>'
-                    % (hit[1], e(hit[0]), e(hit[2])))
-        pic   = ('<div class="aphoto"><img src="%s" alt="" loading="lazy"></div>'
+                    % (hit[1], e(hit[2] + " \u2013 Kouta Deals"), e(hit[0]), e(hit[2])))
+        pic   = ('<div class="aphoto"><img src="%s" alt="Photo envoy\u00e9e par une cliente \u2013 Kouta Deals" loading="lazy"></div>'
                  % e(a["photo"])) if a["photo"] else ""
         badge = ('<span class="aver">%s Achat v&eacute;rifi&eacute;</span>' % AVIS_TICK) if a["ver"] else ""
         under = " \u00b7 ".join(x for x in (a["city"], a["mois"]) if x)
@@ -513,6 +517,31 @@ def emit(src, width, quality, suffix):
     href = "img/" + name
     _written[key] = href
     return href
+
+CARD_W, CARD_Q = 800, 78         # the photo shown on a card: light WebP, 800 px wide at most
+def card_img(href):
+    """A lighter WebP copy (<= 800 px wide) of a published photo, used for the card.
+    The original JPEG is never touched; it is still what a thumbnail click shows."""
+    if not href or not href.endswith(".jpg"):
+        return href
+    src = os.path.join(OUT, href)
+    name = os.path.splitext(os.path.basename(href))[0] + "-c.webp"
+    dst = os.path.join(IMGDIR, name)
+    if not os.path.exists(dst):
+        if not os.path.exists(src):
+            return href
+        try:
+            im = Image.open(src)
+            im = ImageOps.exif_transpose(im)
+            if im.mode not in ("RGB", "L"):
+                im = im.convert("RGB")
+            if im.width > CARD_W:
+                im = im.resize((CARD_W, round(im.height * CARD_W / im.width)), Image.LANCZOS)
+            im.save(dst, "WEBP", quality=CARD_Q, method=6)
+        except Exception as ex:
+            print("card image skipped (%s): %s" % (href, ex))
+            return href
+    return "img/" + name
 
 # ---------------------------------------------------------------- build
 # ---------------------------------------------------------------- share card
@@ -677,7 +706,7 @@ def main():
     cats  = sorted(set(i["cat"] for i in items), key=lambda c: (-cnt[c], order[c]))
 
     # season order inside a category; sold ones always after, newest first
-    items.sort(key=lambda i: (cats.index(i["cat"]), i["sold"],
+    items.sort(key=lambda i: (i["sold"], cats.index(i["cat"]),
                               -i["rowno"] if i["sold"] else srank(i["season"]),
                               i["name"].lower()))
 
@@ -772,12 +801,12 @@ def main():
         tiles.append(
             '<div class="tilewrap">\n'
             '  <a class="tilelink" href="#/r/%s" aria-label="%s"></a>\n'
-            '  <span class="tshot"><img src="%s" alt="" loading="lazy" width="700" height="525"></span>\n'
+            '  <span class="tshot"><img src="%s" alt="%s" loading="lazy" width="700" height="525"></span>\n'
             '  <span class="tmeta"><span class="tname">%s</span>'
             '<span class="tnum">%s</span></span>\n'
             '%s'
             '  <span class="tgo" aria-hidden="true">&rsaquo;</span>\n'
-            '</div>' % (F["key"], e(F["title"]), href, e(F["title"]), e(sub),
+            '</div>' % (F["key"], e(F["title"]), href, e(F["title"] + " \u2013 Kouta Deals"), e(F["title"]), e(sub),
                         ('  <div class="tsubs">%s</div>\n' % chips) if chips else ""))
 
     # ---- a short address for every product, used by the share link
@@ -814,9 +843,10 @@ def main():
         gal = ""
         if len(big) > 1:
             for n, (b, t) in enumerate(zip(big, thm)):
+                galt = it["name"] + " \u2013 Kouta Deals" + ("" if n == 0 else " \u2013 photo %d" % (n + 1))
                 gal += ('<button class="th%s" data-src="%s" aria-label="Photo %d">'
-                        '<img src="%s" alt="" loading="lazy" width="56" height="74">'
-                        '</button>' % (" on" if n == 0 else "", b, n + 1, t))
+                        '<img src="%s" alt="%s" loading="lazy" decoding="async" width="56" height="74">'
+                        '</button>' % (" on" if n == 0 else "", card_img(b) if n == 0 else b, n + 1, t, e(galt)))
 
         qty = ('<div class="qty%s"><button type="button" class="qb" data-dec aria-label="Moins">&minus;</button>'
                '<span data-qty>1</span>'
@@ -847,7 +877,7 @@ def main():
             '<article class="card%s" data-cat="%s" data-fam="%s" data-sub="%s" data-season="%s"\n'
             '         data-name="%s" data-brand="%s" data-stock="%s"\n'
             '         data-price="%s" data-label="%s" data-slug="%s"%s%s>\n'
-            '  <div class="shot"><img src="%s" alt="%s" loading="lazy" width="1000" height="1333">%s\n'
+            '  <div class="shot"><img src="%s" alt="%s" loading="lazy" decoding="async" width="800" height="1067">%s\n'
             '    <button class="shr" type="button" aria-label="Partager cet article">%s</button>\n'
             '    <span class="tick" aria-hidden="true">&#10003;</span></div>\n'
             '  <div class="gallery">%s</div>\n'
@@ -864,7 +894,7 @@ def main():
             % (scls, e(it["cat"]), e(it["fam"]), e(it["sub"]), e(sea),
                e(it["name"]), e(it["brand"]), e(it["stock"]),
                e(it["price"]), e(it["label"]), e(it["slug"]), dattr, sattr,
-               big[0], e(it["name"]), stick, SHARE_ICON,
+               card_img(big[0]), e(it["name"] + " \u2013 Kouta Deals"), stick, SHARE_ICON,
                gal, e(it["brand"]), e(it["name"]), more, ("" if sold else sz),
                it["old"], e(it["label"]), it["off"], tail))
 
@@ -892,7 +922,26 @@ def main():
                 sb = sk
         legacy.append(F["key"] + ("/" + sb if sb else ""))
 
-    page = TEMPLATE.replace("{{TILES}}", "\n".join(tiles)) \
+    # ---- home page: the newest pieces, then the packs.  Sold pieces never appear.
+    def _mini(it):
+        return ('<a class="mini" href="#/p/%s"><span class="mph"><img src="%s" alt="%s" '
+                'loading="lazy" width="150" height="200"></span>'
+                '<span class="mnm">%s</span><span class="mpr">%s</span></a>'
+                % (e(it["slug"]), e(card_img(it["_big"][0]) if (not it.get("_thm") or it["_thm"][0] == it["_big"][0]) else it["_thm"][0]),
+                   e(it["name"] + " \u2013 Kouta Deals"), e(it["name"]), e(it["label"])))
+    _avail = [i for i in items if not i["sold"] and i.get("_big")]
+    _news  = sorted(_avail, key=lambda i: -i["rowno"])[:NEWS_MAX]
+    _packs = sorted([i for i in _avail if PACK_RE.search(i["name"]) and not PACK_NOT.search(i["name"])], key=lambda i: -i["rowno"])
+    news_html = ""
+    for _id, _title, _list in (("news", "Nouveaut&eacute;s", _news),
+                               ("packs", "Packs &amp; bonnes affaires", _packs)):
+        if _list:
+            news_html += ('    <section class="hsec" id="%s">\n      <h2 class="htitle">%s</h2>\n'
+                          '      <div class="hrow">%s</div>\n    </section>\n'
+                          % (_id, _title, "".join(_mini(i) for i in _list)))
+
+    page = TEMPLATE.replace("{{NEWS}}", news_html) \
+                   .replace("{{TILES}}", "\n".join(tiles)) \
                    .replace("{{CARDS}}", "\n".join(cards)) \
                    .replace("{{FAMS}}",   _json.dumps(
                         [{"k": F["key"], "t": F["title"],
@@ -922,6 +971,7 @@ def main():
     # ---- one small page per product, so a shared link carries its own photo
     pdir = os.path.join(OUT, "p")
     shutil.rmtree(pdir, ignore_errors=True)
+    sitemap_urls = [SITE + "/"]
     for it in items:
         if not it.get("slug") or not it["_big"]:
             continue
@@ -933,12 +983,30 @@ def main():
         go    = SITE + "/#/p/" + it["slug"]
         here  = os.path.join(pdir, it["slug"])
         os.makedirs(here, exist_ok=True)
+        purl = SITE + "/p/" + it["slug"] + "/"
+        ld = ""
+        if it["price"]:
+            prod = {"@context": "https://schema.org", "@type": "Product",
+                    "name": it["name"],
+                    "image": [SITE + "/" + b for b in it["_big"]],
+                    "description": it["descr"] or it["name"],
+                    "url": purl,
+                    "offers": {"@type": "Offer", "url": purl,
+                               "priceCurrency": "MAD", "price": it["price"],
+                               "availability": "https://schema.org/" + ("OutOfStock" if it["sold"] else "InStock")}}
+            if it["brand"]:
+                prod["brand"] = {"@type": "Brand", "name": it["brand"]}
+            ld = ('<script type="application/ld+json">%s</script>\n'
+                  % _json.dumps(prod, ensure_ascii=False).replace("</", "<\\/"))
         with open(os.path.join(here, "index.html"), "w", encoding="utf-8") as f:
             f.write(PRODUCT_PAGE.format(
                 title=e(title), desc=e(desc),
-                url=e(SITE + "/p/" + it["slug"] + "/"),
+                url=e(purl), jsonld=ld,
                 img=e(SITE + "/" + it["_big"][0]), alt=e(it["name"]),
+                imgcard=e(SITE + "/" + card_img(it["_big"][0])),
+                descr=e(it["descr"]),
                 price=e(it["label"]), go=e(go), gojs=_json.dumps(go)))
+        sitemap_urls.append(purl)
     # ---- the page a customer writes her review on
     os.makedirs(pdir, exist_ok=True)
     with open(os.path.join(pdir, "avis.html"), "w", encoding="utf-8") as f:
@@ -947,6 +1015,23 @@ def main():
     # ---- the long "Notre histoire" page
     with open(os.path.join(pdir, "histoire.html"), "w", encoding="utf-8") as f:
         f.write(STORY_PAGE)
+
+    sitemap_urls += [SITE + "/p/histoire.html"]
+    today = datetime.date.today().isoformat()
+    with open(os.path.join(OUT, "sitemap.xml"), "w", encoding="utf-8") as f:
+        f.write('<?xml version="1.0" encoding="UTF-8"?>\n'
+                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                + "".join("  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n" % (e(u), today)
+                          for u in sitemap_urls)
+                + '</urlset>\n')
+    with open(os.path.join(OUT, "robots.txt"), "w", encoding="utf-8") as f:
+        f.write("User-agent: *\nAllow: /\n\nSitemap: %s/sitemap.xml\n" % SITE)
+    # the shop workflow only commits a fixed list of paths: stage these two as well
+    try:
+        subprocess.run(["git", "add", "sitemap.xml", "robots.txt"], cwd=OUT, check=False,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception:
+        pass
 
     if all(os.path.exists(os.path.join(PHOTOS, n)) for n in SHARE_PHOTOS):
         write_share_card(OUT)            # only when the five share photos are there
@@ -1008,14 +1093,18 @@ PRODUCT_PAGE = u"""<!doctype html>
 <meta name="twitter:title" content="{title}">
 <meta name="twitter:description" content="{desc}">
 <meta name="twitter:image" content="{img}">
-<meta http-equiv="refresh" content="0; url={go}">
-<script>location.replace({gojs});</script>
+{jsonld}<script>if(!/bot|crawl|spider|slurp|facebookexternalhit|whatsapp|preview/i.test(navigator.userAgent))location.replace({gojs});</script>
+<noscript><meta http-equiv="refresh" content="0; url={go}"></noscript>
 <style>body{{margin:0;background:#FBF6F1;color:#3E322C;padding:40px 24px;
   font-family:Georgia,"Times New Roman",serif;text-align:center}}
-a{{color:#B08D57}}</style>
+a{{color:#B08D57}} img{{max-width:100%;height:auto;max-height:70vh}}</style>
 </head>
 <body>
-<p>{title}<br>{price}<br><a href="{go}">Voir sur Kouta Deals</a></p>
+<h1 style="font-size:1.3em;font-weight:normal">{title}</h1>
+<p><img src="{imgcard}" alt="{alt} &ndash; Kouta Deals" width="800" height="1067"></p>
+<p>{price}</p>
+<p>{descr}</p>
+<p><a href="{go}">Voir sur Kouta Deals</a></p>
 </body>
 </html>
 """
@@ -1414,7 +1503,7 @@ TEMPLATE = r"""<!doctype html>
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kouta Deals — Boutique</title>
+<title>Kouta Deals – Boutique en ligne à Essaouira</title>
 <meta name="description" content="Kouta Deals, boutique en ligne à Essaouira : pyjamas, linge de maison, beauté et maquillage, enfants, voyage et bagages, maison et cuisine, mode, chaussettes et collants. Commandes par WhatsApp.">
 <meta name="theme-color" content="#FBF6F1">
 <meta name="format-detection" content="telephone=no">
@@ -1776,6 +1865,22 @@ footer .num { font-family:var(--display); font-size:17px; color:var(--deep); fon
 footer .num a { color:inherit; text-decoration:none; border-bottom:1px solid var(--line); padding-bottom:1px; }
 footer .num a:hover { color:var(--gold); border-bottom-color:var(--gold); }
 
+/* home: newest pieces and packs */
+.hsec { margin:24px 0 4px; }
+.htitle { font-family:var(--display); font-weight:400; font-size:21px; color:var(--deep);
+          letter-spacing:.02em; margin:0 0 10px; text-align:left; }
+.hrow { display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x proximity;
+        padding:2px 2px 10px; margin-inline:-2px; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+.hrow::-webkit-scrollbar { display:none; }
+.mini { flex:0 0 138px; scroll-snap-align:start; display:flex; flex-direction:column; text-decoration:none;
+        color:var(--fg); background:var(--surface); border:1px solid var(--line); border-radius:3px; overflow:hidden; }
+.mph { display:block; aspect-ratio:3/4; background:var(--surface); }
+.mph img { width:100%; height:100%; object-fit:contain; display:block; }
+.mnm { font-family:var(--display); font-size:13.5px; line-height:1.25; padding:8px 9px 0; min-height:2.6em;
+       display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.mpr { padding:4px 9px 10px; font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums; }
+@media (min-width:700px) { .mini { flex-basis:170px; } .htitle { font-size:23px; } }
+
 /* social icons */
 .social { display:flex; justify-content:center; gap:14px; margin:12px 0 2px; }
 .social a { display:inline-flex; width:34px; height:34px; align-items:center; justify-content:center;
@@ -1819,7 +1924,7 @@ footer .social { margin:14px 0 4px; }
       </div>
     </form>
     <p class="howlink"><button type="button" id="howgo">Comment commander&nbsp;?<svg class="howarr" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 10l6 6 6-6"/></svg></button></p>
-    <nav class="tiles">
+{{NEWS}}    <nav class="tiles">
 {{TILES}}</nav>
 {{STORY}}
 {{AVIS}}
@@ -2020,7 +2125,7 @@ footer .social { margin:14px 0 4px; }
     list.forEach(function(c){
       var sz=sizeOf(c);
       var li=document.createElement('li'); li.className='row';
-      var im=document.createElement('img'); im.src=c._hero; im.alt='';
+      var im=document.createElement('img'); im.src=c._hero; im.alt=(c.dataset.name||'')+' \u2013 Kouta Deals';
       var tx=document.createElement('div'); tx.className='rtxt';
       tx.innerHTML='<div class="b"></div><div class="n"></div><div class="s"></div>';
       tx.querySelector('.b').textContent=c.dataset.brand;
@@ -2423,9 +2528,9 @@ footer .social { margin:14px 0 4px; }
       rows.forEach(function(a){
         var n = parseInt(a.n, 10); if(!(n>=1 && n<=5)) n = 5; tot += n;
         var hit  = a.p ? SHOTS[norm(a.p)] : null;
-        var shot = hit ? ('<div class="aprod"><img src="'+hit[1]+'" alt="" loading="lazy" width="50" height="66">'
+        var shot = hit ? ('<div class="aprod"><img src="'+hit[1]+'" alt="'+esc(hit[2])+' \u2013 Kouta Deals" loading="lazy" width="50" height="66">'
                         + '<div><div class="pn">'+esc(hit[0])+'</div><div class="pp">'+esc(hit[2])+'</div></div></div>') : '';
-        var pic   = a.ph ? '<div class="aphoto"><img src="'+esc(a.ph)+'" alt="" loading="lazy"></div>' : '';
+        var pic   = a.ph ? '<div class="aphoto"><img src="'+esc(a.ph)+'" alt="Photo envoy\u00e9e par une cliente \u2013 Kouta Deals" loading="lazy"></div>' : '';
         var bits  = []; if(a.city) bits.push(a.city);
         var mm    = mois(a.d); if(mm) bits.push(mm);
         var city  = bits.length ? '<span>'+esc(bits.join(' \u00b7 '))+'</span>' : '';
