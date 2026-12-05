@@ -543,6 +543,26 @@ def card_img(href):
             return href
     return "img/" + name
 
+def lite(href, q=72):
+    """Same picture, same size, as a WebP next to the JPEG (small thumbnails, aisle tiles)."""
+    if not href or not href.endswith(".jpg"):
+        return href
+    name = os.path.splitext(os.path.basename(href))[0] + ".webp"
+    dst = os.path.join(IMGDIR, name)
+    if not os.path.exists(dst):
+        src = os.path.join(OUT, href)
+        if not os.path.exists(src):
+            return href
+        try:
+            im = Image.open(src)
+            if im.mode not in ("RGB", "L"):
+                im = im.convert("RGB")
+            im.save(dst, "WEBP", quality=q, method=6)
+        except Exception as ex:
+            print("webp skipped (%s): %s" % (href, ex))
+            return href
+    return "img/" + name
+
 # ---------------------------------------------------------------- build
 # ---------------------------------------------------------------- share card
 CAL = "/usr/share/fonts/truetype/crosextra/Caladea-%s.ttf"
@@ -806,7 +826,7 @@ def main():
             '<span class="tnum">%s</span></span>\n'
             '%s'
             '  <span class="tgo" aria-hidden="true">&rsaquo;</span>\n'
-            '</div>' % (F["key"], e(F["title"]), href, e(F["title"] + " \u2013 Kouta Deals"), e(F["title"]), e(sub),
+            '</div>' % (F["key"], e(F["title"]), lite(href, 78), e(F["title"] + " \u2013 Kouta Deals"), e(F["title"]), e(sub),
                         ('  <div class="tsubs">%s</div>\n' % chips) if chips else ""))
 
     # ---- a short address for every product, used by the share link
@@ -846,7 +866,7 @@ def main():
                 galt = it["name"] + " \u2013 Kouta Deals" + ("" if n == 0 else " \u2013 photo %d" % (n + 1))
                 gal += ('<button class="th%s" data-src="%s" aria-label="Photo %d">'
                         '<img src="%s" alt="%s" loading="lazy" decoding="async" width="56" height="74">'
-                        '</button>' % (" on" if n == 0 else "", card_img(b) if n == 0 else b, n + 1, t, e(galt)))
+                        '</button>' % (" on" if n == 0 else "", card_img(b) if n == 0 else b, n + 1, lite(t) if t != b else card_img(b), e(galt)))
 
         qty = ('<div class="qty%s"><button type="button" class="qb" data-dec aria-label="Moins">&minus;</button>'
                '<span data-qty>1</span>'
@@ -903,7 +923,7 @@ def main():
     for it in items:
         thm = it.get("_thm") or it.get("_big") or []
         if thm:
-            avis_shots[norm(it["name"])] = (it["brand"], thm[0], it["name"])
+            avis_shots[norm(it["name"])] = (it["brand"], (card_img(it["_big"][0]) if thm[0] == it["_big"][0] else lite(thm[0])), it["name"])
     try:
         avis_html = build_avis(fetch_avis(), avis_shots)
     except Exception as ex:
@@ -927,7 +947,7 @@ def main():
         return ('<a class="mini" href="#/p/%s"><span class="mph"><img src="%s" alt="%s" '
                 'loading="lazy" width="150" height="200"></span>'
                 '<span class="mnm">%s</span><span class="mpr">%s</span></a>'
-                % (e(it["slug"]), e(card_img(it["_big"][0]) if (not it.get("_thm") or it["_thm"][0] == it["_big"][0]) else it["_thm"][0]),
+                % (e(it["slug"]), e(card_img(it["_big"][0]) if (not it.get("_thm") or it["_thm"][0] == it["_big"][0]) else lite(it["_thm"][0])),
                    e(it["name"] + " \u2013 Kouta Deals"), e(it["name"]), e(it["label"])))
     _avail = [i for i in items if not i["sold"] and i.get("_big")]
     _news  = sorted(_avail, key=lambda i: -i["rowno"])[:NEWS_MAX]
@@ -964,6 +984,7 @@ def main():
                    .replace("{{OGIMG}}", SITE + "/" + SHARE_IMG) \
                    .replace("{{SITE}}",  SITE)
 
+    page = page.replace('src="img/kouta-histoire.jpg"', 'src="%s"' % lite("img/kouta-histoire.jpg", 80))
     with open(os.path.join(OUT, "index.html"), "w", encoding="utf-8") as f:
         f.write(page)
     open(os.path.join(OUT, ".nojekyll"), "w").close()
