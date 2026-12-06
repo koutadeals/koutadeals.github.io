@@ -57,6 +57,8 @@ def fetch_rows():
         out.append(dict(zip(head, row)))
     return out
 
+HARR_L = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>'
+HARR_R = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>'
 NEWS_MAX = 8                   # how many pieces "Nouveautés" shows
 PACK_RE  = re.compile(r"\b(lots?|packs?|sets?)\b", re.I)   # a title with one of these words is a pack
 PACK_NOT = re.compile(r"\bsets?\s+(de\s+table|barbecue)\b", re.I)   # ...except these (not packs)
@@ -1002,14 +1004,21 @@ def main():
                    e(it["name"] + " \u2013 Kouta Deals"), e(it["name"]), e(it["label"])))
     _avail = [i for i in items if not i["sold"] and i.get("_big")]
     _news  = sorted(_avail, key=lambda i: -i["rowno"])[:NEWS_MAX]
-    _packs = sorted([i for i in _avail if PACK_RE.search(i["name"]) and not PACK_NOT.search(i["name"])], key=lambda i: -i["rowno"])
+    _in_news = set(i["slug"] for i in _news)
+    # an item shown in "Nouveautés" is not repeated in "Packs & bonnes affaires"
+    _packs = sorted([i for i in _avail if PACK_RE.search(i["name"]) and not PACK_NOT.search(i["name"])
+                     and i["slug"] not in _in_news], key=lambda i: -i["rowno"])
     news_html = ""
     for _id, _title, _list in (("news", "Nouveaut&eacute;s", _news),
                                ("packs", "Packs &amp; bonnes affaires", _packs)):
         if _list:
             news_html += ('    <section class="hsec" id="%s">\n      <h2 class="htitle">%s</h2>\n'
-                          '      <div class="hrow">%s</div>\n    </section>\n'
-                          % (_id, _title, "".join(_mini(i) for i in _list)))
+                          '      <div class="hwrap">\n'
+                          '        <button class="harr hl" type="button" aria-label="Pr&eacute;c&eacute;dents" hidden>%s</button>\n'
+                          '        <div class="hrow">%s</div>\n'
+                          '        <button class="harr hr" type="button" aria-label="Suivants" hidden>%s</button>\n'
+                          '      </div>\n    </section>\n'
+                          % (_id, _title, HARR_L, "".join(_mini(i) for i in _list), HARR_R))
 
     page = TEMPLATE.replace("{{NEWS}}", news_html) \
                    .replace("{{TILES}}", "\n".join(tiles)) \
@@ -1946,12 +1955,25 @@ footer .num a:hover { color:var(--gold); border-bottom-color:var(--gold); }
 .hrow::-webkit-scrollbar { display:none; }
 .mini { flex:0 0 138px; scroll-snap-align:start; display:flex; flex-direction:column; text-decoration:none;
         color:var(--fg); background:var(--surface); border:1px solid var(--line); border-radius:3px; overflow:hidden; }
-.mph { display:block; aspect-ratio:3/4; background:var(--surface); }
-.mph img { width:100%; height:100%; object-fit:contain; display:block; }
+.mph { display:block; aspect-ratio:3/4; background:var(--surface); position:relative; overflow:hidden; }
+.mph img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+/* same frame for every picture; arrows only for a mouse (a phone swipes) */
+.hwrap { position:relative; --mw:138px; }
+.harr { display:none; }
+@media (hover:hover) and (pointer:fine) {
+  .harr { display:flex; position:absolute; top:calc(var(--mw) * 2 / 3 - 21px); z-index:2; width:42px; height:42px;
+          align-items:center; justify-content:center; padding:0; cursor:pointer; border-radius:50%;
+          background:var(--surface); border:1px solid var(--gold); box-shadow:0 2px 8px rgba(62,50,44,.22); }
+  .harr svg { width:16px; height:16px; stroke:var(--deep); fill:none; stroke-width:2;
+              stroke-linecap:round; stroke-linejoin:round; }
+  .harr:hover { background:var(--gold); }
+  .harr:hover svg { stroke:#fff; }
+  .harr.hl { left:-12px; } .harr.hr { right:-12px; }
+}
 .mnm { font-family:var(--display); font-size:13.5px; line-height:1.25; padding:8px 9px 0; min-height:2.6em;
        display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .mpr { padding:4px 9px 10px; font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums; }
-@media (min-width:700px) { .mini { flex-basis:170px; } .htitle { font-size:23px; } }
+@media (min-width:700px) { .mini { flex-basis:170px; } .hwrap { --mw:170px; } .htitle { font-size:23px; } }
 
 /* social icons */
 .social { display:flex; justify-content:center; gap:14px; margin:12px 0 2px; }
@@ -2527,6 +2549,31 @@ footer .social { margin:14px 0 4px; }
 
   window.addEventListener('hashchange',route);
   route();
+})();
+
+/* ---- home rows: arrows for a mouse ---- */
+(function(){
+  var wraps=document.querySelectorAll('.hwrap');
+  Array.prototype.forEach.call(wraps,function(w){
+    var row=w.querySelector('.hrow'), L=w.querySelector('.hl'), R=w.querySelector('.hr');
+    if(!row||!L||!R) return;
+    function upd(){
+      var max=row.scrollWidth-row.clientWidth;
+      L.hidden = !(row.scrollLeft>2);
+      R.hidden = !(max>4 && row.scrollLeft<max-2);
+    }
+    function go(d){
+      var step=Math.max(160,Math.round(row.clientWidth*0.8))*d;
+      try{ row.scrollBy({left:step,behavior:'smooth'}); }catch(e){ row.scrollLeft+=step; }
+    }
+    L.addEventListener('click',function(){ go(-1); });
+    R.addEventListener('click',function(){ go(1); });
+    row.addEventListener('scroll',upd,{passive:true});
+    window.addEventListener('resize',upd);
+    window.addEventListener('hashchange',function(){ setTimeout(upd,60); });
+    if(window.ResizeObserver){ try{ new ResizeObserver(upd).observe(row); }catch(e){} }
+    upd();
+  });
 })();
 
 /* ---- "En savoir plus": the product description ---- */
