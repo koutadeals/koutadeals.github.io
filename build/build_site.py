@@ -412,8 +412,56 @@ def index_photos():
         files += glob.glob(os.path.join(PHOTOS, "*." + ext))
     return sorted(set(files))
 
+def index_used():
+    """Photos already filed away in photos/_used (they are kept for good)."""
+    files = []
+    for ext in ("jpg", "jpeg", "png", "webp", "avif", "JPG", "JPEG", "PNG", "WEBP"):
+        files += glob.glob(os.path.join(PHOTOS, "_used", "*." + ext))
+    return sorted(set(files))
+
+def _words(s):
+    s = unicodedata.normalize("NFD", (s or "").lower())
+    s = "".join(c for c in s if unicodedata.category(c) != "Mn")
+    return re.findall(r"[a-z0-9]+", s)
+
+def match_used(style, brand, files):
+    """Last resort, for a product that found no photo at all: photos filed
+    away earlier whose name is the product name with only the brand written
+    in too (e.g. "Soutien-gorge ... Women'secret BEAUTIFUL ..." for the product
+    "Soutien-gorge ... BEAUTIFUL ...").  Nothing else may differ."""
+    sw = _words(style)
+    if not sw:
+        return []
+    allowed = set(_words(brand))
+    hits = []
+    for f in files:
+        stem = os.path.splitext(os.path.basename(f))[0]
+        # the name part is everything before the last "_<number>"
+        m = re.match(r"^(.*)_(\d+)$", stem)
+        if not m:
+            continue
+        tw = _words(m.group(1))
+        j, ok = 0, True
+        for w in sw:
+            while j < len(tw) and tw[j] != w and tw[j] in allowed:
+                j += 1
+            if j >= len(tw) or tw[j] != w:
+                ok = False
+                break
+            j += 1
+        if not ok:
+            continue
+        if all(w in allowed for w in tw[j:]) and (j < len(tw) or True):
+            hits.append(f)
+    if hits:
+        def is_hero(p):
+            return os.path.splitext(os.path.basename(p))[0].endswith("_1")
+        hits.sort(key=lambda p: (not is_hero(p), os.path.basename(p).lower()))
+    return hits
+
 STYLES_N  = []        # every product name, normalised, longest first
 STYLE_DUP = set()     # names used by more than one product
+USED_FILES = []       # photos already filed away, for the last-resort match
 
 def money_num(s):
     """The number inside a price cell, however it was typed.
@@ -638,6 +686,7 @@ TILES_USED = {}
 def main():
     rows   = fetch_rows() or read_sheet()
     files  = index_photos()
+    USED_FILES[:] = index_used()
     covers, taglines = read_covers()
 
     os.makedirs(IMGDIR, exist_ok=True)   # never wipe: published images stay
@@ -676,6 +725,8 @@ def main():
         sold    = (stock == "0")
         stock_n = "" if sold else (stock if stock.isdigit() else "")
         pics = match_photos(style, brand, files)
+        if not pics and not MAN_PRODUCTS.get(style + "|" + brand):
+            pics = match_used(style, brand, USED_FILES)
         # skip photos confirmed by eye to be phone screenshots; only flag the rest
         keep = []
         for pth in pics:
@@ -2391,6 +2442,9 @@ footer .social { margin:14px 0 4px; }
       if(card){
         var ci=famIndex(card.getAttribute('data-fam'));
         openFam(ci<0?0:ci, '');
+        /* the title is the product's own category, not its aisle */
+        var pc=card.getAttribute('data-cat');
+        if(pc) ctitle.textContent=pc;
         setTimeout(function(){
           try{ card.scrollIntoView({block:'center'}); }catch(e){ card.scrollIntoView(); }
           card.classList.add('lit');
