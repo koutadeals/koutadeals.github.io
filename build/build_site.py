@@ -265,7 +265,7 @@ def read_covers():
             tag[r[0]] = r[3]
     return cov, tag
 
-AVIS_MAX = 6                   # reviews kept on the home page, newest first
+AVIS_MAX = 200                 # reviews kept in the page (the page shows the newest ones, a button shows the rest)
 
 AVIS_TICK = ('<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0a8 8 0 100 16A8 8'
              ' 0 008 0zm-1 11.5L3.5 8 4.9 6.6 7 8.7l4.1-4.1 1.4 1.4L7 11.5z"/></svg>')
@@ -943,6 +943,7 @@ def main():
         scls  = " sold" if sold else ""
         sattr = ' data-sold="1"' if sold else ""
         stick = '\n    <span class="soldtag">Vendu</span>' if sold else ""
+        reass = "" if sold else '<p class="reass">Livraison gratuite &agrave; Essaouira &middot; Paiement esp&egrave;ces ou virement &middot; R&eacute;ponse sur WhatsApp, 9h-21h</p>'
         tail  = ('<p class="soldline">Vendu</p>' if sold else
                  '<button class="pick" aria-pressed="false"><span>Ajouter</span></button>')
 
@@ -962,6 +963,7 @@ def main():
             '    <p class="price"><span class="pL">%s</span>'
             '<b>%s</b><span class="pR">%s</span></p>\n'
             '    %s\n'
+            '    %s\n'
             '  </div>\n'
             '</article>'
             % (scls, e(it["cat"]), e(it["fam"]), e(it["sub"]), e(sea),
@@ -969,7 +971,7 @@ def main():
                e(it["price"]), e(it["label"]), e(it["slug"]), dattr, sattr,
                card_img(big[0]), e(it["name"] + " \u2013 Kouta Deals"), stick, SHARE_ICON,
                gal, e(it["brand"]), e(it["name"]), more, ("" if sold else sz),
-               it["old"], e(it["label"]), it["off"], tail))
+               it["old"], e(it["label"]), it["off"], reass, tail))
 
     # ---- the reviews, read live from the Sheet's Avis tab
     avis_shots = {}
@@ -1061,6 +1063,12 @@ def main():
         if it["descr"]:
             bits.append(it["descr"])
         desc  = (" \u00b7 ".join(bits) or "Kouta Deals")[:200]
+        _sh   = re.sub(r"\s+", " ", it["descr"] or "").strip()
+        if len(_sh) > 90:
+            _sh = _sh[:90].rsplit(" ", 1)[0].rstrip(" ,.;:!?-") + "\u2026"
+        _sh   = _sh.rstrip(" .")
+        mdesc = it["name"] + ((". " + _sh) if _sh else "") + ". Disponible \u00e0 Essaouira, livraison gratuite."
+
         go    = SITE + "/#/p/" + it["slug"]
         here  = os.path.join(pdir, it["slug"])
         os.makedirs(here, exist_ok=True)
@@ -1081,7 +1089,7 @@ def main():
                   % _json.dumps(prod, ensure_ascii=False).replace("</", "<\\/"))
         with open(os.path.join(here, "index.html"), "w", encoding="utf-8") as f:
             f.write(PRODUCT_PAGE.format(
-                title=e(title), desc=e(desc),
+                title=e(title), desc=e(desc), mdesc=e(mdesc),
                 url=e(purl), jsonld=ld,
                 img=e(SITE + "/" + it["_big"][0]), alt=e(it["name"]),
                 imgcard=e(SITE + "/" + card_img(it["_big"][0])),
@@ -1156,7 +1164,7 @@ PRODUCT_PAGE = u"""<!doctype html>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title} &middot; Kouta Deals</title>
-<meta name="description" content="{desc}">
+<meta name="description" content="{mdesc}">
 <link rel="canonical" href="{url}">
 <meta property="og:type" content="product">
 <meta property="og:site_name" content="Kouta Deals">
@@ -1185,6 +1193,7 @@ a{{color:#B08D57}} img{{max-width:100%;height:auto;max-height:70vh}}</style>
 <p><img src="{imgcard}" alt="{alt} &ndash; Kouta Deals" width="800" height="1067"></p>
 <p>{price}</p>
 <p>{descr}</p>
+<p>Disponible &agrave; Essaouira, livraison gratuite.</p>
 <p><a href="{go}">Voir sur Kouta Deals</a></p>
 </body>
 </html>
@@ -1994,6 +2003,29 @@ footer .social { margin:14px 0 4px; }
               font-variant-numeric:tabular-nums; }
 .sumbar a { text-decoration:none; background:var(--ok); color:var(--okfg); border-radius:2px;
             padding:11px 20px; font-size:13px; letter-spacing:.05em; }
+/* reassurance line under the price */
+.reass { margin:0; padding:9px 10px; border:1px solid var(--line); border-radius:2px;
+         background:var(--bg); font-size:12.5px; line-height:1.45; color:var(--muted); }
+/* floating "Une question ?" button */
+.askwa { position:fixed; right:14px; z-index:10; display:inline-flex; align-items:center; gap:8px;
+         height:44px; padding:0 16px 0 12px; border-radius:999px; text-decoration:none;
+         background:var(--ok); color:var(--okfg); font-size:14px; letter-spacing:.02em;
+         box-shadow:0 2px 10px rgba(62,50,44,.28);
+         bottom:calc(14px + max(var(--sbh,0px), env(safe-area-inset-bottom,0px))); }
+.askwa svg { width:20px; height:20px; flex:0 0 auto; }
+.askwa:hover { filter:brightness(1.07); }
+.askwa:active { transform:scale(.97); }
+/* reviews: newest first, then "Voir plus d'avis" */
+.acard[hidden] { display:none; }
+.avismore { text-align:center; padding-block:14px 4px; }
+.avismore[hidden] { display:none; }
+.morebtn { display:inline-flex; align-items:center; gap:9px; font:inherit; font-family:var(--display);
+           font-size:16px; color:var(--deep); background:var(--surface); border:1px solid var(--gold);
+           border-radius:999px; padding:11px 24px; cursor:pointer; }
+.morebtn:hover { background:var(--gold); color:#fff; }
+.morebtn svg { width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:2;
+               stroke-linecap:round; stroke-linejoin:round; }
+.avismore .cnt { display:block; font-size:12.5px; color:var(--muted); margin-top:8px; }
 @media (prefers-reduced-motion:reduce) { * { animation:none!important; transition:none!important; } }
 </style>
 </head>
@@ -2083,6 +2115,7 @@ footer .social { margin:14px 0 4px; }
   </section>
 
 </div>
+<a class="askwa" id="askwa" href="https://wa.me/{{WA}}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-4.2A8 8 0 1 1 8.4 18.8L4 20z"/><path d="M9.2 9.2c.3 2.2 2.4 4.3 4.6 4.6l1.2-1.1-1.9-1.1-.7.6c-.8-.4-1.4-1-1.8-1.8l.6-.7-1.1-1.9-1 1.4z"/></svg><span>Une question&nbsp;?</span></a>
 <div class="sumbar" id="sumbar" hidden>
   <p id="sum"></p>
   <a href="#/panier">Voir ma commande</a>
@@ -2100,6 +2133,48 @@ footer .social { margin:14px 0 4px; }
       cartfoot=document.getElementById('cartfoot'), cempty=document.getElementById('cempty'),
       cnote=document.getElementById('cnote'), checkout=document.getElementById('checkout');
   var sumbar=document.getElementById('sumbar'), sum=document.getElementById('sum');
+  /* ---- "Une question ?" button, tab title ---- */
+  var askwa=document.getElementById('askwa'), TITLE0=document.title;
+  function setAsk(name){
+    var t=name ? ("Bonjour, j'ai une question sur : "+name)
+               : "Bonjour, j'ai une question sur un produit Kouta Deals";
+    if(askwa) askwa.href='https://wa.me/'+WA+'?text='+encodeURIComponent(t);
+    document.title = name ? (name+' · Kouta Deals') : TITLE0;
+  }
+  function placeAsk(){
+    var h=(sumbar && !sumbar.hidden) ? sumbar.offsetHeight : 0;
+    document.documentElement.style.setProperty('--sbh', h+'px');
+  }
+  window.addEventListener('resize',placeAsk);
+  setAsk('');
+  /* a product link opened cold: aim at the card again until the page has settled */
+  var coldAim=(location.hash||'').indexOf('#/p/')===0;
+  if(coldAim && 'scrollRestoration' in history){ try{ history.scrollRestoration='manual'; }catch(e){} }
+  function settleOn(card){
+    var stop=false, first=true;
+    function off(){ stop=true; }
+    ['wheel','touchstart','keydown','mousedown'].forEach(function(ev){
+      window.addEventListener(ev,off,{once:true,passive:true}); });
+    function aim(){
+      if(stop || location.hash.indexOf('#/p/')!==0) return;
+      var r=card.getBoundingClientRect(), mid=r.top+r.height/2, want=window.innerHeight/2;
+      if(first || Math.abs(mid-want)>40){
+        try{ card.scrollIntoView({block:'center'}); }catch(e){ card.scrollIntoView(); }
+      }
+      if(first){
+        first=false; card.classList.add('lit');
+        setTimeout(function(){ card.classList.remove('lit'); },2600);
+      }
+    }
+    [80,350,800,1500,2500,4000].forEach(function(d){ setTimeout(aim,d); });
+    window.addEventListener('load',function(){ setTimeout(aim,60); },{once:true});
+    if(document.fonts && document.fonts.ready){ document.fonts.ready.then(function(){ setTimeout(aim,60); }); }
+    setTimeout(function(){
+      if('scrollRestoration' in history){ try{ history.scrollRestoration='auto'; }catch(e){} }
+    },5000);
+  }
+  if(window.ResizeObserver){ try{ new ResizeObserver(placeAsk).observe(sumbar); }catch(e){} }
+  placeAsk();
   var fby=document.getElementById('fby'), szf=document.getElementById('szfilters'),
       frowsz=document.getElementById('frowsz'), frowse=document.getElementById('frowse'),
       fclr=document.getElementById('fclr'), seasonHome=filters.parentNode,
@@ -2436,6 +2511,7 @@ footer .social { margin:14px 0 4px; }
 
   function route(){
     var h=location.hash||'#/';
+    setAsk('');
     /* an aisle, and the shelf inside it */
     if(h.indexOf('#/r/')===0){
       var bits=h.slice(4).split('/');
@@ -2467,11 +2543,8 @@ footer .social { margin:14px 0 4px; }
         /* the title is the product's own category, not its aisle */
         var pc=card.getAttribute('data-cat');
         if(pc) ctitle.textContent=pc;
-        setTimeout(function(){
-          try{ card.scrollIntoView({block:'center'}); }catch(e){ card.scrollIntoView(); }
-          card.classList.add('lit');
-          setTimeout(function(){ card.classList.remove('lit'); },2600);
-        },80);
+        setAsk(card.getAttribute('data-name')||'');
+        settleOn(card);
         return;
       }
       return openHome();
@@ -2613,6 +2686,54 @@ footer .social { margin:14px 0 4px; }
 })();
 </script>
 <script>
+/* reviews: the newest ones first, a button for the rest */
+(function(){
+  var SEC=document.getElementById('avisSec');
+  if(!SEC) return;
+  var open=false, box=null, btn=null, cnt=null;
+  var UP='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 10l5-5 5 5"/></svg>',
+      DN='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>';
+  function ensure(){
+    if(box) return;
+    var foot=SEC.querySelector('.avisfoot'), grid=SEC.querySelector('.agrid');
+    if(!grid) return;
+    box=document.createElement('div'); box.className='avismore'; box.hidden=true;
+    btn=document.createElement('button'); btn.type='button'; btn.className='morebtn';
+    cnt=document.createElement('span'); cnt.className='cnt';
+    box.appendChild(btn); box.appendChild(cnt);
+    grid.parentNode.insertBefore(box, foot||grid.nextSibling);
+    btn.addEventListener('click',function(){
+      open=!open; fit();
+      if(!open){
+        try{ SEC.scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){ SEC.scrollIntoView(); }
+      }
+    });
+  }
+  function fit(){
+    var grid=SEC.querySelector('.agrid'); if(!grid) return;
+    ensure(); if(!box) return;
+    var cards=[].slice.call(grid.querySelectorAll('.acard'));
+    var c=Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length);
+    var lim=Math.ceil(8/c)*c;            /* full rows only: 9 on 3 columns, 8 on 1, 2 or 4 */
+    if(cards.length<=lim){
+      cards.forEach(function(el){ el.hidden=false; });
+      box.hidden=true; return;
+    }
+    cards.forEach(function(el,i){ el.hidden = !open && i>=lim; });
+    var rest=cards.length-lim;
+    box.hidden=false;
+    btn.setAttribute('aria-expanded', open?'true':'false');
+    btn.innerHTML = open ? ('Voir moins '+UP) : ('Voir plus d’avis '+DN);
+    cnt.textContent = open ? ('Revenir aux '+lim+' plus récents')
+                           : (rest+(rest>1?' autres avis':' autre avis'));
+  }
+  window.kdFitAvis=fit;
+  var rt=null;
+  window.addEventListener('resize',function(){ clearTimeout(rt); rt=setTimeout(fit,120); });
+  fit();
+})();
+</script>
+<script>
 /* The reviews are read live, so one sent through a personal link shows up by
    itself, without waiting for the next publication.  If this call fails the
    page simply keeps the reviews that were built into it. */
@@ -2644,7 +2765,7 @@ footer .social { margin:14px 0 4px; }
       if(!j || !j.ok || !j.rows) return;
       var rows = j.rows.filter(function(a){ return a && a.t && a.who; });
       rows.sort(function(a,b){ return when(b.d) - when(a.d); });
-      rows = rows.slice(0, 6);
+      rows = rows.slice(0, 200);
       if(!rows.length) return;
       var tot = 0, html = '';
       rows.forEach(function(a){
@@ -2663,6 +2784,7 @@ footer .social { margin:14px 0 4px; }
       });
       var grid = SEC.querySelector('.agrid');
       if (grid) grid.innerHTML = html;
+      if (window.kdFitAvis) window.kdFitAvis();
       var sc = SEC.querySelector('.score');
       if (sc) {
         var avg = tot / rows.length;
