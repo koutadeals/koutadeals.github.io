@@ -1067,7 +1067,8 @@ def main():
         if len(_sh) > 90:
             _sh = _sh[:90].rsplit(" ", 1)[0].rstrip(" ,.;:!?-") + "\u2026"
         _sh   = _sh.rstrip(" .")
-        mdesc = it["name"] + ((". " + _sh) if _sh else "") + ". Disponible \u00e0 Essaouira, livraison gratuite."
+        mdesc = it["name"] + ((". " + _sh) if _sh else "")
+        mdesc += ("" if mdesc.endswith("\u2026") else ".") + " Disponible \u00e0 Essaouira, livraison gratuite."
 
         go    = SITE + "/#/p/" + it["slug"]
         here  = os.path.join(pdir, it["slug"])
