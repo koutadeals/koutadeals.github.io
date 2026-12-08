@@ -5280,6 +5280,12 @@ footer .social { margin:14px 0 4px; }
     try{ s=s.normalize('NFD').replace(/[̀-ͯ]/g,''); }catch(e){}
     return s.replace(/[^a-z0-9]+/g,' ').replace(/^ +| +$/g,'');
   }
+  /* "torchons" finds what "torchon" finds: a plural s or x is dropped from the word typed */
+  var NOSTEM=' bois tapis pois gros bras dos repos corps temps pays fois mois noix voix prix choix croix ';
+  function stem(w){
+    if(w.length>3 && /[sx]$/.test(w) && !/ss$/.test(w) && NOSTEM.indexOf(' '+w+' ')<0) return w.slice(0,-1);
+    return w;
+  }
   /* what one card can be found by: name, brand, category, description */
   function hay(c){
     if(c._hay==null){
@@ -5565,7 +5571,7 @@ footer .social { margin:14px 0 4px; }
      own options and their working "Ajouter" button */
   function openSearch(q){
     var fromHome = (document.activeElement===qin);
-    cur.q=q; cur.qw=nrm(q).split(' ').filter(function(w){ return !!w; });
+    cur.q=q; cur.qw=nrm(q).split(' ').filter(function(w){ return !!w; }).map(stem);
     cur.f='all'; cur.sz=''; cur.sub='';
     if(subsbox){ subsbox.innerHTML=''; subsbox.hidden=true; }
     ctitle.textContent='Résultats pour « '+q+' »';
