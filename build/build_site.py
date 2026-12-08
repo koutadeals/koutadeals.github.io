@@ -51,6 +51,20 @@ def man_get(style, brand):
     k = style + "|" + brand
     return MAN_PRODUCTS.get(k) or MAN_PRODUCTS.get(RENAMED.get(k, ""))
 
+# Google Analytics 4 tag: once, right after <meta charset>, in the <head> of every page
+GTAG = (u'<!-- Google tag (gtag.js) -->\n'
+        u'<script async src="https://www.googletagmanager.com/gtag/js?id=G-P6JRHWL50B"></script>\n'
+        u'<script>\n'
+        u'  window.dataLayer = window.dataLayer || [];\n'
+        u'  function gtag(){dataLayer.push(arguments);}\n'
+        u"  gtag('js', new Date());\n"
+        u"  gtag('config', 'G-P6JRHWL50B');\n"
+        u'</script>\n')
+
+def with_gtag(html):
+    m = u'<meta charset="utf-8">\n'
+    return html.replace(m, m + GTAG, 1)
+
 def fetch_rows():
     """live sheet when running on GitHub; the local copy when running here"""
     if not SHEET_URL:
@@ -1060,7 +1074,7 @@ def main():
 
     page = page.replace('src="img/kouta-histoire.jpg"', 'src="%s"' % lite("img/kouta-histoire.jpg", 80))
     with open(os.path.join(OUT, "index.html"), "w", encoding="utf-8") as f:
-        f.write(page)
+        f.write(with_gtag(page))
     open(os.path.join(OUT, ".nojekyll"), "w").close()
 
     # ---- one small page per product, so a shared link carries its own photo
@@ -1101,22 +1115,22 @@ def main():
             ld = ('<script type="application/ld+json">%s</script>\n'
                   % _json.dumps(prod, ensure_ascii=False).replace("</", "<\\/"))
         with open(os.path.join(here, "index.html"), "w", encoding="utf-8") as f:
-            f.write(PRODUCT_PAGE.format(
+            f.write(with_gtag(PRODUCT_PAGE.format(
                 title=e(title), desc=e(desc), mdesc=e(mdesc),
                 url=e(purl), jsonld=ld,
                 img=e(SITE + "/" + it["_big"][0]), alt=e(it["name"]),
                 imgcard=e(SITE + "/" + card_img(it["_big"][0])),
                 descr=e(it["descr"]),
-                price=e(it["label"]), go=e(go), gojs=_json.dumps(go)))
+                price=e(it["label"]), go=e(go), gojs=_json.dumps(go))))
         sitemap_urls.append(purl)
     # ---- the page a customer writes her review on
     os.makedirs(pdir, exist_ok=True)
     with open(os.path.join(pdir, "avis.html"), "w", encoding="utf-8") as f:
-        f.write(AVIS_PAGE.replace("{{API}}", SHEET_URL))
+        f.write(with_gtag(AVIS_PAGE.replace("{{API}}", SHEET_URL)))
 
     # ---- the long "Notre histoire" page
     with open(os.path.join(pdir, "histoire.html"), "w", encoding="utf-8") as f:
-        f.write(STORY_PAGE)
+        f.write(with_gtag(STORY_PAGE))
 
     sitemap_urls += [SITE + "/p/histoire.html"]
     today = datetime.date.today().isoformat()
