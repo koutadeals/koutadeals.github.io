@@ -2652,6 +2652,20 @@
 "img/tiquette-de-valise-1.jpg"
 ]
 },
+"Pyjama court à boutons bordeaux et marine|Tramas": {
+"big": [
+"img/pyjama-court-boutons-bordeaux-et-marine-tramas-1.jpg",
+"img/pyjama-court-boutons-bordeaux-et-marine-tramas-2.jpg",
+"img/pyjama-court-boutons-bordeaux-et-marine-tramas-3.jpg",
+"img/pyjama-court-boutons-bordeaux-et-marine-tramas-4.jpg"
+],
+"thumb": [
+"img/pyjama-court-boutons-bordeaux-et-marine-tramas-1-t.jpg",
+"img/pyjama-court-boutons-bordeaux-et-marine-tramas-2-t.jpg",
+"img/pyjama-court-boutons-bordeaux-et-marine-tramas-3-t.jpg",
+"img/pyjama-court-boutons-bordeaux-et-marine-tramas-4-t.jpg"
+]
+},
 "Pyjama rose Angorina liso|Tramas": {
 "big": [
 "img/pyjama-rose-angorina-liso-tramas-2.jpg",
@@ -3151,6 +3165,6 @@
 "Sport & Fitness": "img/active-leggings-trousers-f-bubblegum-pink-calzedonia-1-tile.jpg",
 "Plage & Piscine": "img/drap-de-plage-fran-oise-saget-1-tile.jpg",
 "Voyage & Bagages": "img/ensemble-de-4-flacons-de-voyage-primark-1-tile.jpg",
-"Homme": "img/pyjama-milano-milano-1.jpg"
+"Homme": "img/pyjama-court-boutons-bordeaux-et-marine-tramas-1-tile.jpg"
 }
 }
