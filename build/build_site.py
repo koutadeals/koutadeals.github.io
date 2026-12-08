@@ -39,6 +39,18 @@ def load_manifest():
 
 MAN_PRODUCTS, MAN_TILES = load_manifest()
 
+# a product that was renamed in the Sheet keeps its published photos: new key -> old key
+RENAMED = {
+    u"Lot de 10 Cuill\u00e8res dor\u00e9es paillet\u00e9es \u00e0 manche orn\u00e9|": u"Lot de 10 Cuill\u00e8res dor\u00e9es paillet\u00e9es \u00e0 manche orn\u00e9*|",
+    u"Lot de 10 Couteaux dor\u00e9s paillet\u00e9s \u00e0 manche orn\u00e9|": u"Lot de 10 Couteaux dor\u00e9s paillet\u00e9s \u00e0 manche orn\u00e9*|",
+    u"Pyjama gris apr\u00e8s-ski|HI&BYE": u"Pyjama gris apr\u00e9s-ski|HI&BYE",
+    u"Lot de 2 paires de chaussettes cosy \u2013 Blanc \u00e0 \u00e9toiles marine|Primark": u"Lot de 2 paires de chaussettes cosy  \u2013 Blanc \u00e0 \u00e9toiles marine|Primark",
+}
+
+def man_get(style, brand):
+    k = style + "|" + brand
+    return MAN_PRODUCTS.get(k) or MAN_PRODUCTS.get(RENAMED.get(k, ""))
+
 def fetch_rows():
     """live sheet when running on GitHub; the local copy when running here"""
     if not SHEET_URL:
@@ -727,7 +739,7 @@ def main():
         sold    = (stock == "0")
         stock_n = "" if sold else (stock if stock.isdigit() else "")
         pics = match_photos(style, brand, files)
-        if not pics and not MAN_PRODUCTS.get(style + "|" + brand):
+        if not pics and not man_get(style, brand):
             pics = match_used(style, brand, USED_FILES)
         # skip photos confirmed by eye to be phone screenshots; only flag the rest
         keep = []
@@ -744,7 +756,7 @@ def main():
                 pass
             keep.append(pth)
         pics = keep or pics
-        ready = MAN_PRODUCTS.get(style + "|" + brand)    # already published images
+        ready = man_get(style, brand)    # already published images
         if not pics and not ready:
             problems.append("NO PHOTO: %s" % style);                continue
         if pics:
@@ -2198,6 +2210,12 @@ footer .social { margin:14px 0 4px; }
     try{ s=s.normalize('NFD').replace(/[̀-ͯ]/g,''); }catch(e){}
     return s.replace(/[^a-z0-9]+/g,' ').replace(/^ +| +$/g,'');
   }
+  /* "torchons" finds what "torchon" finds: a plural s or x is dropped from the word typed */
+  var NOSTEM=' bois tapis pois gros bras dos repos corps temps pays fois mois noix voix prix choix croix ';
+  function stem(w){
+    if(w.length>3 && /[sx]$/.test(w) && !/ss$/.test(w) && NOSTEM.indexOf(' '+w+' ')<0) return w.slice(0,-1);
+    return w;
+  }
   /* what one card can be found by: name, brand, category, description */
   function hay(c){
     if(c._hay==null){
@@ -2483,7 +2501,7 @@ footer .social { margin:14px 0 4px; }
      own options and their working "Ajouter" button */
   function openSearch(q){
     var fromHome = (document.activeElement===qin);
-    cur.q=q; cur.qw=nrm(q).split(' ').filter(function(w){ return !!w; });
+    cur.q=q; cur.qw=nrm(q).split(' ').filter(function(w){ return !!w; }).map(stem);
     cur.f='all'; cur.sz=''; cur.sub='';
     if(subsbox){ subsbox.innerHTML=''; subsbox.hidden=true; }
     ctitle.textContent='Résultats pour « '+q+' »';
