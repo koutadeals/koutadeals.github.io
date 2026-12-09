@@ -83,6 +83,29 @@ def fetch_rows():
         out.append(dict(zip(head, row)))
     return out
 
+def fetch_reassort():
+    """pieces the owner ticked "Reassort possible" in the Sheet (live, when running on GitHub).
+    A failure never stops the build: the button is simply not shown."""
+    if not SHEET_URL:
+        return set()
+    try:
+        body = _json.dumps({"secret": SHEET_SECRET, "action": "reassort"}).encode()
+        req  = _url.Request(SHEET_URL, data=body, headers={"Content-Type": "application/json"})
+        with _url.urlopen(req, timeout=120) as r:
+            data = _json.loads(r.read().decode())
+        if not data.get("ok"):
+            print("Reassort: the Sheet refused (%s)" % data.get("error"))
+            return set()
+        return set((norm(a), norm(b)) for a, b in data.get("rows", []))
+    except Exception as ex:
+        print("Reassort: could not read the Sheet (%s)" % ex)
+        return set()
+
+def reassort_href(name, brand, label):
+    msg = (u"Bonjour Kouta Deals !\nJe souhaite \u00eatre pr\u00e9venue quand cet article revient :\n\n"
+           u"%s%s\n%s\n\nMerci !" % (name, (u" \u2014 " + brand) if brand else "", label)).rstrip()
+    return "https://wa.me/%s?text=%s" % (WA, quote(msg))
+
 HARR_L = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>'
 HARR_R = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>'
 NEWS_MAX = 8                   # how many pieces "Nouveautés" shows
@@ -720,6 +743,7 @@ def main():
     os.makedirs(IMGDIR, exist_ok=True)   # never wipe: published images stay
 
     items, problems = [], []
+    REASS = fetch_reassort()
 
     # product names, so one product cannot take another product photos
     _real = {}
@@ -793,6 +817,7 @@ def main():
             old=old_html, off=off_html,
             descr=(r.get("descr") or "").strip()[:400],
             sold=sold, rowno=len(items),
+            reass=(sold and (norm(style), norm(brand)) in REASS),
             pics=pics, ready=ready))
 
     # category order: biggest first, first-seen as tie-break
@@ -972,6 +997,10 @@ def main():
         reass = "" if sold else '<p class="reass">Livraison gratuite &agrave; Essaouira &middot; Paiement esp&egrave;ces ou virement &middot; R&eacute;ponse sur WhatsApp, 9h-21h</p>'
         tail  = ('<p class="soldline">Vendu</p>' if sold else
                  '<button class="pick" aria-pressed="false"><span>Ajouter</span></button>')
+        if sold and it.get("reass"):
+            tail += ('\n    <a class="alertbtn" href="%s" target="_blank" rel="noopener">'
+                     'M&rsquo;avertir quand il revient</a>'
+                     % e(reassort_href(it["name"], it["brand"], it["label"])))
 
         cards.append(
             '<article class="card%s" data-cat="%s" data-fam="%s" data-sub="%s" data-season="%s"\n'
@@ -1921,6 +1950,10 @@ h3 { font-family:var(--display); font-weight:400; font-size:16px; line-height:1.
            font-family:var(--body); font-size:9.5px; letter-spacing:.26em;
            text-transform:uppercase; background:var(--bg); color:var(--del);
            border:1px solid var(--del); border-radius:2px; padding:5px 10px; }
+.alertbtn { display:block; margin:12px 0 0; padding:11px 14px; text-align:center;
+  border:1px solid var(--gold,#b08d57); color:var(--gold,#b08d57); background:transparent;
+  font-size:12.5px; letter-spacing:.08em; text-decoration:none; border-radius:2px; }
+.alertbtn:hover { background:var(--gold,#b08d57); color:#fff; }
 .soldline { margin:4px 0 0; font-size:11.5px; letter-spacing:.18em;
             text-transform:uppercase; color:var(--del); text-align:center; }
 .card.sold .price { color:var(--muted); }
