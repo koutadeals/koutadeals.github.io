@@ -1878,18 +1878,6 @@
 "img/collant-noir-losanges-calzedonia-t.jpg"
 ]
 },
-"Collant Pois Dégradé|Calzedonia": {
-"big": [
-"img/collant-pois-d-grad-calzedonia-1.jpg",
-"img/collant-pois-d-grad-calzedonia-1-2.jpg",
-"img/collant-pois-d-grad-calzedonia.jpg"
-],
-"thumb": [
-"img/collant-pois-d-grad-calzedonia-1-t.jpg",
-"img/collant-pois-d-grad-calzedonia-1-2-t.jpg",
-"img/collant-pois-d-grad-calzedonia-t.jpg"
-]
-},
 "Collant Transparent 30 Deniers à motifs Petits Coeurs|Calzedonia": {
 "big": [
 "img/collant-transparent-30-deniers-motifs-petits-coeurs-calzedon.jpg",
@@ -1952,6 +1940,18 @@
 "img/collants-crus-r-sille-avec-noeuds-calzedonia-1-2-t.jpg",
 "img/collants-crus-r-sille-avec-noeuds-calzedonia-2-t.jpg",
 "img/collants-crus-r-sille-avec-noeuds-calzedonia-t.jpg"
+]
+},
+"Collant côtelé noir à fils argentés|Calzedonia": {
+"big": [
+"img/collant-c-tel-noir-fils-argent-s-calzedonia-1.jpg",
+"img/collant-c-tel-noir-fils-argent-s-calzedonia-2.jpg",
+"img/collant-c-tel-noir-fils-argent-s-calzedonia-3.jpg"
+],
+"thumb": [
+"img/collant-c-tel-noir-fils-argent-s-calzedonia-1-t.jpg",
+"img/collant-c-tel-noir-fils-argent-s-calzedonia-2-t.jpg",
+"img/collant-c-tel-noir-fils-argent-s-calzedonia-3-t.jpg"
 ]
 },
 "Collant côtelé écru à fils dorés|Calzedonia": {
@@ -3042,6 +3042,18 @@
 "img/collant-noir-remodelant-couture-arri-re-voile-fin-calzedonia-3-t.jpg",
 "img/collant-noir-remodelant-couture-arri-re-voile-fin-calzedonia-4-t.jpg",
 "img/collant-noir-remodelant-couture-arri-re-voile-fin-calzedonia-5-t.jpg"
+]
+},
+"Collant Pois Dégradé|Calzedonia": {
+"big": [
+"img/collant-pois-d-grad-calzedonia-1.jpg",
+"img/collant-pois-d-grad-calzedonia-1-2.jpg",
+"img/collant-pois-d-grad-calzedonia.jpg"
+],
+"thumb": [
+"img/collant-pois-d-grad-calzedonia-1-t.jpg",
+"img/collant-pois-d-grad-calzedonia-1-2-t.jpg",
+"img/collant-pois-d-grad-calzedonia-t.jpg"
 ]
 },
 "Pantoufles|Esprit": {
