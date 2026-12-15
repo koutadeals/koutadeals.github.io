@@ -2146,7 +2146,7 @@ footer .social { margin:14px 0 4px; }
       <p class="num"><a href="https://wa.me/{{WA}}">{{WA3}}</a></p>
       <p class="hours">Horaires de r&eacute;ponse&nbsp;: tous les jours de 09h00 &agrave; 21h00, sauf jours de f&ecirc;tes religieuses.</p>
       <p>Livraison gratuite sur Essaouira</p>
-      <p class="gfiche"><a href="https://www.google.com/maps/place/?q=place_id:ChIJ-xMPr9fN6yMRzsF3AIBkEv0" target="_blank" rel="noopener">Voir notre fiche Google</a></p>
+      <p class="gfiche"><a href="https://www.google.com/maps/search/?api=1&amp;query=Kouta+Deals&amp;query_place_id=ChIJ-xMPr9fN6yMRzsF3AIBkEv0" target="_blank" rel="noopener">Voir notre fiche Google</a></p>
 {{SOCIAL}}    </footer>
   </section>
 
@@ -2285,8 +2285,10 @@ footer .social { margin:14px 0 4px; }
   /* what one card can be found by: name, brand, category, description */
   function hay(c){
     if(c._hay==null){
-      c._hay=nrm([c.getAttribute('data-name')||'', c.getAttribute('data-brand')||'',
-                  c.getAttribute('data-cat')||'', c.getAttribute('data-descr')||''].join(' '));
+      var raw=[c.getAttribute('data-name')||'', c.getAttribute('data-brand')||'',
+               c.getAttribute('data-cat')||'', c.getAttribute('data-descr')||''].join(' ');
+      /* "l'oréal" is also kept as "loreal", so both spellings find it */
+      c._hay=nrm(raw)+' '+nrm(raw.replace(/['\u2019\u2018\x60\u00b4\u02bc]/g,''));
     }
     return c._hay;
   }
@@ -2423,6 +2425,35 @@ footer .social { margin:14px 0 4px; }
                     +' &nbsp;&middot;&nbsp; <b>'+money(m.total)+'</b>';
     }
     if(!cartv.hidden) drawCart();
+    saveCart();
+  }
+
+  /* the basket is kept in this browser from one visit to the next */
+  var CKEY='kd_cart_v1', cartReady=false;
+  function saveCart(){
+    if(!cartReady) return;
+    try{
+      var l=picked().map(function(c){ return {k:c.dataset.slug, q:qtyOf(c), s:sizeOf(c)}; });
+      if(l.length) localStorage.setItem(CKEY, JSON.stringify(l)); else localStorage.removeItem(CKEY);
+    }catch(e){}
+  }
+  function restoreCart(){
+    try{
+      var l=JSON.parse(localStorage.getItem(CKEY)||'[]');
+      if(!Array.isArray(l)) l=[];
+      l.forEach(function(it){
+        var c=cards.filter(function(x){ return x.dataset.slug===it.k; })[0];
+        if(!c || c.dataset.sold==='1' || !c.querySelector('.pick')) return;
+        var s=c.querySelector('[data-size]');
+        if(s && it.s){
+          for(var i=0;i<s.options.length;i++){ if(s.options[i].value===it.s){ s.value=it.s; break; } }
+        }
+        setQty(c, parseInt(it.q,10)||1);
+        setPick(c,true);
+      });
+    }catch(e){}
+    cartReady=true;
+    saveCart();
   }
 
   function setPick(c,on){
@@ -2705,6 +2736,7 @@ footer .social { margin:14px 0 4px; }
     });
   })();
 
+  restoreCart();
   window.addEventListener('hashchange',route);
   route();
 })();
