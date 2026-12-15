@@ -150,7 +150,7 @@ SHARE_ICON = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
               '<circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/>'
               '<line x1="8.3" y1="10.8" x2="15.7" y2="6.2"/>'
               '<line x1="8.3" y1="13.2" x2="15.7" y2="17.8"/></svg>')
-SHARE_IMG = "share-1.jpg"          # the picture WhatsApp shows for the link
+SHARE_IMG = "share-2.jpg"          # the picture WhatsApp shows for the link
 SHARE_V   = "1"                  # bump when the picture changes (forces a refresh)
 SHARE_PHOTOS = [                 # the five products on that picture, left to right
     "Pyjama Charliniz_Undiz_1.jpg",
@@ -699,6 +699,9 @@ def _centred(d, cx, y, txt, font, col, track=0):
 
 def write_share_card(outdir):
     """The picture WhatsApp (and Facebook, Messenger...) shows for the link."""
+    _dst0 = os.path.join(outdir, SHARE_IMG)
+    if os.path.exists(_dst0):          # the finished picture is kept in the repository
+        return _dst0
     W, H = 1200, 630
     BG, GOLD, DEEP, MUTED = (251, 246, 241), (176, 141, 87), (58, 47, 42), (138, 120, 109)
     im = Image.new("RGB", (W, H), BG)
@@ -1152,6 +1155,19 @@ def main():
                 descr=e(it["descr"]),
                 price=e(it["label"]), go=e(go), gojs=_json.dumps(go))))
         sitemap_urls.append(purl)
+    # ---- the old sock page (renamed product) sends visitors to its new page
+    _old, _new = "chaussettes-cocooning-skeachers", "chaussettes-hautes-cocooning-grosse-maille-torsad-e-gris-chi"
+    if any(it.get("slug") == _new and it["_big"] for it in items) and not os.path.exists(os.path.join(pdir, _old)):
+        os.makedirs(os.path.join(pdir, _old), exist_ok=True)
+        _tgt = SITE + "/p/" + _new + "/"
+        with open(os.path.join(pdir, _old, "index.html"), "w", encoding="utf-8") as f:
+            f.write(with_gtag('<!doctype html>\n<html lang="fr"><head><meta charset="utf-8">\n'
+                '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
+                '<title>Chaussettes hautes cocooning \u2014 Skechers \u00b7 Kouta Deals</title>\n'
+                '<link rel="canonical" href="' + _tgt + '">\n'
+                '<meta http-equiv="refresh" content="0; url=' + _tgt + '">\n'
+                '<script>location.replace(' + _json.dumps(SITE + "/#/p/" + _new) + ');</script>\n'
+                '</head><body><p><a href="' + _tgt + '">Voir la fiche</a></p></body></html>\n'))
     # ---- the page a customer writes her review on
     os.makedirs(pdir, exist_ok=True)
     with open(os.path.join(pdir, "avis.html"), "w", encoding="utf-8") as f:
@@ -1656,8 +1672,8 @@ TEMPLATE = r"""<!doctype html>
 <link rel="canonical" href="{{SITE}}/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Kouta Deals">
-<meta property="og:title" content="Kouta Deals - Boutique">
-<meta property="og:description" content="Iconic · Chic · Timeless">
+<meta property="og:title" content="Kouta Deals — La boutique en ligne d’Essaouira">
+<meta property="og:description" content="Vêtements, accessoires et articles pour la maison. Commande par WhatsApp au +212 661 793 236.">
 <meta property="og:url" content="{{SITE}}/">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:image" content="{{OGIMG}}">
@@ -1665,14 +1681,14 @@ TEMPLATE = r"""<!doctype html>
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Kouta Deals — Iconic · Chic · Timeless">
+<meta property="og:image:alt" content="Kouta Deals — La boutique en ligne d’Essaouira">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Kouta Deals - Boutique">
-<meta name="twitter:description" content="Iconic · Chic · Timeless">
+<meta name="twitter:title" content="Kouta Deals — La boutique en ligne d’Essaouira">
+<meta name="twitter:description" content="Vêtements, accessoires et articles pour la maison. Commande par WhatsApp au +212 661 793 236.">
 <meta name="twitter:image" content="{{OGIMG}}">
 <link rel="image_src" href="{{OGIMG}}">
-<meta itemprop="name" content="Kouta Deals - Boutique">
-<meta itemprop="description" content="Iconic · Chic · Timeless">
+<meta itemprop="name" content="Kouta Deals — La boutique en ligne d’Essaouira">
+<meta itemprop="description" content="Vêtements, accessoires et articles pour la maison. Commande par WhatsApp au +212 661 793 236.">
 <meta itemprop="image" content="{{OGIMG}}">
 <style>
 /* three views in one page: category menu, a category's products, the basket.
@@ -2014,6 +2030,8 @@ footer p { margin:6px 0; font-size:13.5px; color:var(--muted); }
 footer .num { font-family:var(--display); font-size:17px; color:var(--deep); font-variant-numeric:tabular-nums; }
 footer .num a { color:inherit; text-decoration:none; border-bottom:1px solid var(--line); padding-bottom:1px; }
 footer .num a:hover { color:var(--gold); border-bottom-color:var(--gold); }
+footer .gfiche a { color:var(--deep); text-decoration:none; border-bottom:1px solid var(--line); padding-bottom:1px; }
+footer .gfiche a:hover { color:var(--gold); border-bottom-color:var(--gold); }
 
 /* home: newest pieces and packs */
 .hsec { margin:24px 0 4px; }
@@ -2128,6 +2146,7 @@ footer .social { margin:14px 0 4px; }
       <p class="num"><a href="https://wa.me/{{WA}}">{{WA3}}</a></p>
       <p class="hours">Horaires de r&eacute;ponse&nbsp;: tous les jours de 09h00 &agrave; 21h00, sauf jours de f&ecirc;tes religieuses.</p>
       <p>Livraison gratuite sur Essaouira</p>
+      <p class="gfiche"><a href="https://www.google.com/maps/place/?q=place_id:ChIJ-xMPr9fN6yMRzsF3AIBkEv0" target="_blank" rel="noopener">Voir notre fiche Google</a></p>
 {{SOCIAL}}    </footer>
   </section>
 
