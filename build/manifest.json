@@ -770,6 +770,14 @@
 "img/grattoir-de-cuisine-pepco-1-t.jpg"
 ]
 },
+"Pot à oignons blanc|Pepco": {
+"big": [
+"img/pot-oignons-blanc-pepco-1.jpg"
+],
+"thumb": [
+"img/pot-oignons-blanc-pepco-1-t.jpg"
+]
+},
 "3 torchons La Sardine|Françoise Saget": {
 "big": [
 "img/3-torchons-la-sardine-fran-oise-saget-1.jpg",
@@ -1988,6 +1996,14 @@
 "img/robe-sage-denim-dress-femme-bleu-levi-s-4-t.jpg"
 ]
 },
+"Set de crayons et gomme Happiness fleurs|Ale-Hop": {
+"big": [
+"img/set-de-crayons-et-gomme-happiness-fleurs-ale-hop-1.jpg"
+],
+"thumb": [
+"img/set-de-crayons-et-gomme-happiness-fleurs-ale-hop-1-t.jpg"
+]
+},
 "Carnet de notes en peluche|": {
 "big": [
 "img/carnet-de-notes-en-peluche-1.jpg",
@@ -2760,6 +2776,14 @@
 "thumb": [
 "img/bo-te-d-corative-en-velours-beige-motif-maisons-dor-es-pepco-t.jpg",
 "img/bo-te-d-corative-en-velours-beige-motif-maisons-dor-es-pepco-2-t.jpg"
+]
+},
+"Cadre photo Flower Market marron|Pepco": {
+"big": [
+"img/cadre-photo-flower-market-marron-pepco-1.jpg"
+],
+"thumb": [
+"img/cadre-photo-flower-market-marron-pepco-1-t.jpg"
 ]
 },
 "Lot de 2 sets de table dorés fleur de Noël|Pepco": {
@@ -3959,7 +3983,7 @@
 "Beauté & Maquillage": "img/smart-fusion-lipstick-414-poppy-red-kiko-tile.jpg",
 "Dessous & Lingerie": "img/body-bretelles-en-dentelle-women-s-secret-1-tile.jpg",
 "Mode": "img/blazer-gris-clair-boss-1-tile.jpg",
-"Enfants": "img/carnet-de-notes-en-peluche-1-tile.jpg",
+"Enfants": "img/set-de-crayons-et-gomme-happiness-fleurs-ale-hop-1-tile.jpg",
 "Chaussettes": "img/pack-chaussettes-women-s-secret-1-tile.jpg",
 "Collants & bas": "img/collants-transparents-amour-calzedonia-1-tile.jpg",
 "L'Univers Chaussures": "img/chaussons-undiz-tile.jpg",
