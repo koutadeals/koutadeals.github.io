@@ -208,11 +208,11 @@ FAMILIES = [
 # own name.  Table first, then kitchen work, and whatever is neither is
 # upkeep or decoration.
 MC_TABLE = ("assiette", "couvert", "couteau", "cuillere", "fourchette",
-            "nappe", "set de table", "porte serviette", "saliere",
+            "nappe", "set de table", "sets de table", "porte serviette", "saliere",
             "poivriere", "verre", "carafe", "tasse", "mug", "plateau",
             "chemin de table", "sous verre", "dessous de plat")
 MC_CUISINE = ("tablier", "torchon", "gant", "manique", "moule",
-              "papier cuisson", "brochette", "barbecue", "cocktail",
+              "pot a oignon", "pot a ail", "papier cuisson", "brochette", "barbecue", "cocktail",
               "casserole", "poele", "spatule", "fouet", "saladier",
               "planche a decouper", "passoire", "econome", "ouvre boite",
               "tire bouchon", "bouilloire", "cafetiere", "theiere",
