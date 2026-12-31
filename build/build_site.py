@@ -193,6 +193,8 @@ FAMILIES = [
      "tag": "L'art de recevoir, le charme du quotidien",
      "subs": [("cuisine", "Cuisine",           None),
               ("table",   "Arts de la table",  None),
+              ("decor",   "D\u00e9coration",  None),
+              ("linge",   "Linge de maison",  None),
               ("deco",    "Entretien & d\u00e9co",  None)]},
     {"key": "beaute",      "title": "Beaut\u00e9 & Maquillage",
      "cats": ["Beaut\u00e9 & Maquillage"]},
@@ -212,7 +214,7 @@ MC_TABLE = ("assiette", "couvert", "couteau", "cuillere", "fourchette",
             "poivriere", "verre", "carafe", "tasse", "mug", "plateau",
             "chemin de table", "sous verre", "dessous de plat")
 MC_CUISINE = ("tablier", "torchon", "gant", "manique", "moule",
-              "pot a oignon", "pot a ail", "papier cuisson", "brochette", "barbecue", "cocktail",
+              "pot a oignon", "pot a ail", "grattoir", "gobelet", "boite de rangement", "boites de rangement", "papier cuisson", "brochette", "barbecue", "cocktail",
               "casserole", "poele", "spatule", "fouet", "saladier",
               "planche a decouper", "passoire", "econome", "ouvre boite",
               "tire bouchon", "bouilloire", "cafetiere", "theiere",
@@ -232,6 +234,11 @@ def mc_sub(name):
     for k in MC_CUISINE:
         if re.search(r"\b" + k, f):
             return "cuisine"
+    for k in ("boite decorative", "cadre"):
+        if re.search(r"\b" + k, f):
+            return "decor"
+    if re.search(r"\bdrap", f):
+        return "linge"
     return "deco"
 
 ALL_SEASONS = "toutes saisons"
