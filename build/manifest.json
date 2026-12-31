@@ -1326,14 +1326,20 @@
 "img/robe-leomix-bimba-y-lola-4-t.jpg"
 ]
 },
-"Ensemble veste angorina|Tramas": {
+"Ensemble veste angorina gris marengo, taille L|Tramas": {
 "big": [
-"img/ensemble-veste-angorina-tramas-1.jpg",
-"img/ensemble-veste-angorina-tramas-2.jpg"
+"img/ensemble-veste-angorina-gris-marengo-taille-l-tramas-1.jpg"
 ],
 "thumb": [
-"img/ensemble-veste-angorina-tramas-1-t.jpg",
-"img/ensemble-veste-angorina-tramas-2-t.jpg"
+"img/ensemble-veste-angorina-gris-marengo-taille-l-tramas-1-t.jpg"
+]
+},
+"Ensemble veste angorina vert, taille XL|Tramas": {
+"big": [
+"img/ensemble-veste-angorina-vert-taille-xl-tramas-1.jpg"
+],
+"thumb": [
+"img/ensemble-veste-angorina-vert-taille-xl-tramas-1-t.jpg"
 ]
 },
 "Blazer Gris Clair|Boss": {
@@ -2790,6 +2796,16 @@
 "img/chaussettes-cocooning-etam-1-t.jpg",
 "img/chaussettes-cocooning-etam-t.jpg",
 "img/chaussettes-cocooning-etam-4-t.jpg"
+]
+},
+"Lot de 5 paires de chaussettes ourson|Primark": {
+"big": [
+"img/lot-de-5-paires-de-chaussettes-ourson-primark-1.jpg",
+"img/lot-de-5-paires-de-chaussettes-ourson-primark-2.jpg"
+],
+"thumb": [
+"img/lot-de-5-paires-de-chaussettes-ourson-primark-1-t.jpg",
+"img/lot-de-5-paires-de-chaussettes-ourson-primark-2-t.jpg"
 ]
 },
 "Chaussettes de Noël, sapin, cadeaux et colombe|Cortefiel": {
