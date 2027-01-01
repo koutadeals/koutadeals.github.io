@@ -2264,7 +2264,7 @@ footer .social { margin:14px 0 4px; }
       frowsz=document.getElementById('frowsz'), frowse=document.getElementById('frowse'),
       fclr=document.getElementById('fclr'), seasonHome=filters.parentNode,
       subsbox=document.getElementById('subs');
-  var cur={fam:0, sub:'', f:'all', sz:'', q:'', qw:[]};
+  var cur={fam:0, sub:'', f:'all', sz:[], q:'', qw:[]};
   function famIndex(key){
     for(var i=0;i<FAMS.length;i++){ if(FAMS[i].k===key) return i; }
     return -1;
@@ -2329,7 +2329,7 @@ footer .social { margin:14px 0 4px; }
     if(ib>=0) return 1;
     return a.localeCompare(b,'fr',{numeric:true});
   }
-  fclr.addEventListener('click',function(){ cur.sz=''; apply(); });
+  fclr.addEventListener('click',function(){ cur.sz=[]; apply(); });
 
   function money(n){ return n.toLocaleString('fr-FR')+' '+CUR; }
 
@@ -2491,7 +2491,7 @@ footer .social { margin:14px 0 4px; }
                : (c.dataset.fam===FAMS[cur.fam].k
                   && (!cur.sub || c.dataset.sub===cur.sub)
                   && (cur.f==='all'||c.dataset.season===cur.f||c.dataset.season==='*')
-                  && (!cur.sz||sizesOf(c).indexOf(cur.sz)>=0));
+                  && (!cur.sz.length||cur.sz.some(function(z){ return sizesOf(c).indexOf(z)>=0; })));
       c.hidden=!on;
       if(on){
         shown++;
@@ -2518,16 +2518,16 @@ footer .social { margin:14px 0 4px; }
       ch.setAttribute('aria-pressed',String(ch.dataset.f===cur.f));
     });
     [].slice.call(szf.children).forEach(function(ch){
-      ch.setAttribute('aria-pressed',String(ch.dataset.sz===cur.sz));
+      ch.setAttribute('aria-pressed',String(ch.dataset.sz===''?!cur.sz.length:cur.sz.indexOf(ch.dataset.sz)>=0));
     });
     [].slice.call(subsbox.children).forEach(function(ch){
       ch.setAttribute('aria-pressed',String((ch.dataset.sub||'')===cur.sub));
     });
-    fclr.hidden=!cur.sz;
+    fclr.hidden=!cur.sz.length;
   }
 
   function openFam(i, sub){
-    cur.fam=i; cur.sub=sub||''; cur.f='all'; cur.sz=''; cur.q=''; cur.qw=[];
+    cur.fam=i; cur.sub=sub||''; cur.f='all'; cur.sz=[]; cur.q=''; cur.qw=[];
     if(qin2) qin2.value=''; toggleClr();
     var F=FAMS[i];
     ctitle.textContent=F.t;
@@ -2572,7 +2572,7 @@ footer .social { margin:14px 0 4px; }
         [''].concat(seen).forEach(function(s){
           var b=document.createElement('button'); b.className='chip'; b.type='button';
           b.dataset.sz=s; b.textContent=(s===''?'Toutes':s);
-          b.addEventListener('click',function(){ cur.sz=s; apply(); });
+          b.addEventListener('click',function(){ if(s===''){ cur.sz=[]; } else { var ix=cur.sz.indexOf(s); if(ix>=0){ cur.sz.splice(ix,1); } else { cur.sz.push(s); } } apply(); });
           szf.appendChild(b);
         });
       }
@@ -2605,7 +2605,7 @@ footer .social { margin:14px 0 4px; }
   function openSearch(q){
     var fromHome = (document.activeElement===qin);
     cur.q=q; cur.qw=nrm(q).split(' ').filter(function(w){ return !!w; }).map(stem);
-    cur.f='all'; cur.sz=''; cur.sub='';
+    cur.f='all'; cur.sz=[]; cur.sub='';
     if(subsbox){ subsbox.innerHTML=''; subsbox.hidden=true; }
     ctitle.textContent='Résultats pour « '+q+' »';
     filters.innerHTML='';
