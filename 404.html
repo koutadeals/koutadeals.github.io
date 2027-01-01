@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page introuvable – Kouta Deals</title>
+<meta name="robots" content="noindex,follow">
+<script>
+(function(){
+  var p=(location.pathname||'').toLowerCase();
+  var old=/^\/(collections|products|pages|blogs)(\/|$)/.test(p);
+  if(old){
+    var beauty=/(anua|beaut|k-beauty|korean|coreen|serum|niacinamide|maquillage|skincare|soin|kiko|cosmet)/.test(p);
+    location.replace(beauty ? '/#/r/beaute' : '/');
+  }
+})();
+</script>
+<style>body{font-family:Georgia,serif;text-align:center;padding:60px 20px;color:#333}a{color:#7a4b3a}</style>
+</head><body>
+<h1>Page introuvable</h1>
+<p>Cette adresse n'existe plus.</p>
+<p><a href="/">Retour à la boutique Kouta Deals</a></p>
+</body></html>
