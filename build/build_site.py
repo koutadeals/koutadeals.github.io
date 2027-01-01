@@ -45,7 +45,21 @@ RENAMED = {
     u"Lot de 10 Couteaux dor\u00e9s paillet\u00e9s \u00e0 manche orn\u00e9|": u"Lot de 10 Couteaux dor\u00e9s paillet\u00e9s \u00e0 manche orn\u00e9*|",
     u"Pyjama gris apr\u00e8s-ski|HI&BYE": u"Pyjama gris apr\u00e9s-ski|HI&BYE",
     u"Lot de 2 paires de chaussettes cosy \u2013 Blanc \u00e0 \u00e9toiles marine|Primark": u"Lot de 2 paires de chaussettes cosy  \u2013 Blanc \u00e0 \u00e9toiles marine|Primark",
+    u"Pantoufles Esprit|Esprit": u"Pantoufles|Esprit",
+    u"Pantoufles Undiz|Undiz": u"Pantoufles|Undiz",
+    u"Glitter shower eyeshadow 05|Kiko": u"glitter shower eyeshadow 05|Kiko",
+    u"Leggings scrunch|Calzedonia": u"leggings scrunch|Calzedonia",
+    u"Pyjama long canal\u00e9 doux rouge|HI&BYE": u"Pyjama long canal\u00e9 doux rouge, taille M|HI&BYE",
 }
+
+# removed or renamed products: the old page sends visitors to the new page / category
+REDIRECT_PAGES = [
+    ("crazy-90s-matte-liquid-lip-colour-06-magenta-rhythm-kiko", "p", "rouge-l-vres-liquide-mat-magenta-kiko", u"Rouge \u00e0 l\u00e8vres liquide mat magenta"),
+    ("lot-de-3-serpilli-res-en-microfibre-shiny-48-68-cm-shiny", "r", "maison", u"Maison & Cuisine"),
+    ("pantoufles-esprit", "p", "pantoufles-esprit-esprit", u"Pantoufles Esprit"),
+    ("pantoufles-undiz", "p", "pantoufles-undiz-undiz", u"Pantoufles Undiz"),
+    ("pyjama-long-canal-doux-rouge-taille-m-hi-bye", "p", "pyjama-long-canal-doux-rouge-hi-bye", u"Pyjama long canal\u00e9 doux rouge"),
+]
 
 def man_get(style, brand):
     k = style + "|" + brand
@@ -1004,7 +1018,7 @@ def main():
         scls  = " sold" if sold else ""
         sattr = ' data-sold="1"' if sold else ""
         stick = '\n    <span class="soldtag">Vendu</span>' if sold else ""
-        reass = "" if sold else '<p class="reass">Livraison gratuite &agrave; Essaouira &middot; Paiement esp&egrave;ces ou virement &middot; R&eacute;ponse sur WhatsApp, 9h-21h</p>'
+        reass = "" if sold else '<p class="reass">Livraison gratuite &agrave; Essaouira &middot; ailleurs au Maroc&nbsp;: offerte d&egrave;s 1&nbsp;500&nbsp;DH, sinon 45&nbsp;DH &middot; Paiement esp&egrave;ces ou virement</p>'
         tail  = ('<p class="soldline">Vendu</p>' if sold else
                  '<button class="pick" aria-pressed="false"><span>Ajouter</span></button>')
         if sold and it.get("reass"):
@@ -1133,7 +1147,7 @@ def main():
             _sh = _sh[:90].rsplit(" ", 1)[0].rstrip(" ,.;:!?-") + "\u2026"
         _sh   = _sh.rstrip(" .")
         mdesc = it["name"] + ((". " + _sh) if _sh else "")
-        mdesc += ("" if mdesc.endswith("\u2026") else ".") + " Disponible \u00e0 Essaouira, livraison gratuite."
+        mdesc += ("" if mdesc.endswith("\u2026") else ".") + " Livraison gratuite \u00e0 Essaouira \u00b7 ailleurs au Maroc : offerte d\u00e8s 1\u00a0500\u00a0DH, sinon 45\u00a0DH."
 
         go    = SITE + "/#/p/" + it["slug"]
         here  = os.path.join(pdir, it["slug"])
@@ -1175,6 +1189,28 @@ def main():
                 '<meta http-equiv="refresh" content="0; url=' + _tgt + '">\n'
                 '<script>location.replace(' + _json.dumps(SITE + "/#/p/" + _new) + ');</script>\n'
                 '</head><body><p><a href="' + _tgt + '">Voir la fiche</a></p></body></html>\n'))
+    # ---- pages of removed or renamed products send visitors on
+    for _old, _kind, _new, _lab in REDIRECT_PAGES:
+        if os.path.exists(os.path.join(pdir, _old)):
+            continue
+        if _kind == "p":
+            if not any(it.get("slug") == _new and it["_big"] for it in items):
+                continue
+            _tgt = SITE + "/p/" + _new + "/"
+            _go  = SITE + "/#/p/" + _new
+        else:
+            _tgt = SITE + "/"
+            _go  = SITE + "/#/r/" + _new
+        os.makedirs(os.path.join(pdir, _old), exist_ok=True)
+        with open(os.path.join(pdir, _old, "index.html"), "w", encoding="utf-8") as f:
+            f.write(with_gtag('<!doctype html>\n<html lang="fr"><head><meta charset="utf-8">\n'
+                '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
+                '<title>' + e(_lab) + ' \u00b7 Kouta Deals</title>\n'
+                '<meta name="robots" content="noindex,follow">\n'
+                '<link rel="canonical" href="' + _tgt + '">\n'
+                '<meta http-equiv="refresh" content="0; url=' + (_tgt if _kind == "p" else _go) + '">\n'
+                '<script>location.replace(' + _json.dumps(_go) + ');</script>\n'
+                '</head><body><p><a href="' + _go + '">Voir la boutique Kouta Deals</a></p></body></html>\n'))
     # ---- the page a customer writes her review on
     os.makedirs(pdir, exist_ok=True)
     with open(os.path.join(pdir, "avis.html"), "w", encoding="utf-8") as f:
@@ -1272,7 +1308,7 @@ a{{color:#B08D57}} img{{max-width:100%;height:auto;max-height:70vh}}</style>
 <p><img src="{imgcard}" alt="{alt} &ndash; Kouta Deals" width="800" height="1067"></p>
 <p>{price}</p>
 <p>{descr}</p>
-<p>Disponible &agrave; Essaouira, livraison gratuite.</p>
+<p>Livraison gratuite &agrave; Essaouira &middot; ailleurs au Maroc&nbsp;: offerte d&egrave;s 1&nbsp;500&nbsp;DH, sinon 45&nbsp;DH.</p>
 <p><a href="{go}">Voir sur Kouta Deals</a></p>
 </body>
 </html>
@@ -2151,7 +2187,7 @@ footer .social { margin:14px 0 4px; }
       <p class="fnote">Commandez facilement sur WhatsApp et contactez-nous pour toute question ou besoin d&rsquo;aide.</p>
       <p class="num"><a href="https://wa.me/{{WA}}">{{WA3}}</a></p>
       <p class="hours">Horaires de r&eacute;ponse&nbsp;: tous les jours de 09h00 &agrave; 21h00, sauf jours de f&ecirc;tes religieuses.</p>
-      <p>Livraison gratuite sur Essaouira</p>
+      <p>Livraison gratuite &agrave; Essaouira &middot; ailleurs au Maroc&nbsp;: offerte d&egrave;s 1&nbsp;500&nbsp;DH, sinon 45&nbsp;DH</p>
       <p class="gfiche"><a href="https://www.google.com/maps/search/?api=1&amp;query=Kouta+Deals&amp;query_place_id=ChIJ-xMPr9fN6yMRzsF3AIBkEv0" target="_blank" rel="noopener">Voir notre fiche Google</a></p>
 {{SOCIAL}}    </footer>
   </section>
