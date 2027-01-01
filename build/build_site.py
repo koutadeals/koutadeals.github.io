@@ -237,7 +237,7 @@ def mc_sub(name):
     for k in ("boite decorative", "cadre"):
         if re.search(r"\b" + k, f):
             return "decor"
-    if re.search(r"\bdrap", f):
+    if re.search(r"\b(drap|serviette)", f):
         return "linge"
     return "deco"
 
