@@ -189,7 +189,8 @@ SKIP_PHOTOS = {
 # here simply keeps an aisle of its own, so nothing can go missing.
 FAMILIES = [
     {"key": "nuit",        "title": "Nuit & Cocooning",
-     "cats": ["Nuit & Cocooning"]},
+     "cats": ["Nuit & Cocooning"],
+     "subs": [("pyjamas", "Pyjamas femme", "pyjama")]},
     {"key": "dessous",     "title": "Dessous & Lingerie",
      "cats": ["Dessous & Lingerie", "Collants & bas", "Chaussettes"],
      "subs": [("lingerie",    "Lingerie",        ["Dessous & Lingerie"]),
@@ -758,6 +759,34 @@ def write_share_card(outdir):
 
 TILES_USED = {}
 
+# ---------------------------------------------------------------- "Pyjamas femme"
+PYJ_TITLE = u"Pyjamas femme \u00e0 Essaouira, livr\u00e9s partout au Maroc"
+PYJ_INTRO = (u"Bienvenue dans la rubrique pyjamas femme de Kouta Deals, boutique en ligne bas\u00e9e \u00e0 Essaouira, qui livre partout au Maroc. "
+    u"Vous trouverez ici une s\u00e9lection de pyjamas de marques pr\u00e9sentes dans nos fiches\u00a0: {brands}. "
+    u"Pyjamas longs ou courts, en coton, en viscose, en polaire ou en angorina, pour l\u2019\u00e9t\u00e9 comme pour l\u2019hiver\u00a0: "
+    u"chaque mod\u00e8le est pr\u00e9sent\u00e9 avec ses photos, sa taille et son prix. "
+    u"La plupart de nos pi\u00e8ces sont uniques ou en tr\u00e8s petite quantit\u00e9\u00a0: quand un pyjama vous plaît, ne tardez pas. "
+    u"La livraison est gratuite \u00e0 Essaouira\u00a0; partout ailleurs au Maroc, elle est offerte d\u00e8s 1\u00a0500\u00a0DH d\u2019achat, sinon elle co\u00fbte 45\u00a0DH. "
+    u"Le paiement se fait en esp\u00e8ces ou par virement. "
+    u"Vous pouvez commander directement sur le site, en ajoutant vos pyjamas \u00e0 votre commande, ou nous \u00e9crire sur WhatsApp. "
+    u"Retrouvez ci-dessous les pyjamas femme actuellement disponibles\u00a0; les articles d\u00e9j\u00e0 vendus ne sont pas affich\u00e9s.")
+
+def pyj_brands(its):
+    """the brands really present in the available pyjama cards, most pieces first"""
+    cnt, shown = collections.Counter(), {}
+    for i in its:
+        b = (i.get("brand") or "").strip()
+        if not b:
+            continue
+        k = re.sub(r"[^a-z0-9]+", "", fold(b))
+        cnt[k] += 1
+        shown.setdefault(k, u"Women'secret" if k == "womenssecret" else b)
+    ks = sorted(cnt, key=lambda k: (-cnt[k], shown[k].lower()))
+    names = [shown[k] for k in ks]
+    if len(names) > 1:
+        return u", ".join(names[:-1]) + u" et " + names[-1]
+    return names[0] if names else u"Kouta Deals"
+
 def main():
     rows   = fetch_rows() or read_sheet()
     files  = index_photos()
@@ -891,6 +920,11 @@ def main():
             if sc is None:
                 sub = mc_sub(it["name"])
                 break
+            if isinstance(sc, str):
+                if sc in fold(it["name"]):
+                    sub = sk
+                    break
+                continue
             if it["cat"] in sc:
                 sub = sk
                 break
@@ -1072,7 +1106,7 @@ def main():
         F = fams[cat2fam[c]]
         sb = ""
         for (sk, _st, sc) in F.get("subs") or []:
-            if sc and c in sc:
+            if sc and not isinstance(sc, str) and c in sc:
                 sb = sk
         legacy.append(F["key"] + ("/" + sb if sb else ""))
 
@@ -1101,7 +1135,12 @@ def main():
                           '      </div>\n    </section>\n'
                           % (_id, _title, HARR_L, "".join(_mini(i) for i in _list), HARR_R))
 
+    pyj_items = [i for i in items if i["fam"] == "nuit" and i["sub"] == "pyjamas"
+                 and not i["sold"] and i.get("_big")]
+    pyj_intro = PYJ_INTRO.format(brands=pyj_brands(pyj_items))
+    pyj_html  = '<h2>%s</h2>\n<p>%s</p>' % (e(PYJ_TITLE), e(pyj_intro))
     page = TEMPLATE.replace("{{NEWS}}", news_html) \
+                   .replace("{{PYJINTRO}}", pyj_html) \
                    .replace("{{TILES}}", "\n".join(tiles)) \
                    .replace("{{CARDS}}", "\n".join(cards)) \
                    .replace("{{FAMS}}",   _json.dumps(
@@ -1176,6 +1215,31 @@ def main():
                 descr=e(it["descr"]),
                 price=e(it["label"]), go=e(go), gojs=_json.dumps(go))))
         sitemap_urls.append(purl)
+    # ---- the "Pyjamas femme" page: text for Google, visitors go on to the shop shelf
+    if pyj_items:
+        _pd = os.path.join(OUT, "pyjamas-femme")
+        shutil.rmtree(_pd, ignore_errors=True)
+        os.makedirs(_pd, exist_ok=True)
+        _purl = SITE + "/pyjamas-femme/"
+        _go   = SITE + "/#/r/nuit/pyjamas"
+        _lst, _ld = "", []
+        for _n, _it in enumerate(sorted(pyj_items, key=lambda i: -i["rowno"]), 1):
+            _im = card_img(_it["_big"][0]) if (not _it.get("_thm") or _it["_thm"][0] == _it["_big"][0]) else lite(_it["_thm"][0])
+            _lst += ('<li><a href="%s/p/%s/"><img src="/%s" alt="%s" loading="lazy" width="150" height="200">'
+                     '<span>%s</span><span>%s</span></a></li>\n'
+                     % (SITE, e(_it["slug"]), e(_im), e(_it["name"] + " \u2013 Kouta Deals"),
+                        e(_it["name"] + ((" \u2014 " + _it["brand"]) if _it["brand"] else "")), e(_it["label"])))
+            _ld.append({"@type": "ListItem", "position": _n, "url": SITE + "/p/" + _it["slug"] + "/", "name": _it["name"]})
+        _jl = {"@context": "https://schema.org", "@type": "CollectionPage", "name": PYJ_TITLE, "url": _purl,
+               "mainEntity": {"@type": "ItemList", "itemListElement": _ld}}
+        _mdesc = (u"Pyjamas femme " + pyj_brands(pyj_items) + u" \u00e0 Essaouira. Livraison gratuite \u00e0 Essaouira \u00b7 ailleurs au Maroc\u00a0: offerte d\u00e8s 1\u00a0500\u00a0DH, sinon 45\u00a0DH. Commande sur le site ou sur WhatsApp.")
+        with open(os.path.join(_pd, "index.html"), "w", encoding="utf-8") as f:
+            f.write(with_gtag(PYJ_PAGE.format(
+                title=e(PYJ_TITLE), mdesc=e(_mdesc), url=e(_purl),
+                img=e(SITE + "/" + pyj_items[0]["_big"][0]),
+                jsonld=_json.dumps(_jl, ensure_ascii=False).replace("</", "<\\/"),
+                intro=e(pyj_intro), items=_lst, go=e(_go), gojs=_json.dumps(_go))))
+        sitemap_urls.append(_purl)
     # ---- the old sock page (renamed product) sends visitors to its new page
     _old, _new = "chaussettes-cocooning-skeachers", "chaussettes-hautes-cocooning-grosse-maille-torsad-e-gris-chi"
     if any(it.get("slug") == _new and it["_big"] for it in items) and not os.path.exists(os.path.join(pdir, _old)):
@@ -1232,7 +1296,7 @@ def main():
         f.write("User-agent: *\nAllow: /\n\nSitemap: %s/sitemap.xml\n" % SITE)
     # the shop workflow only commits a fixed list of paths: stage these two as well
     try:
-        subprocess.run(["git", "add", "sitemap.xml", "robots.txt"], cwd=OUT, check=False,
+        subprocess.run(["git", "add", "sitemap.xml", "robots.txt", "pyjamas-femme"], cwd=OUT, check=False,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except Exception:
         pass
@@ -1310,6 +1374,47 @@ a{{color:#B08D57}} img{{max-width:100%;height:auto;max-height:70vh}}</style>
 <p>{descr}</p>
 <p>Livraison gratuite &agrave; Essaouira &middot; ailleurs au Maroc&nbsp;: offerte d&egrave;s 1&nbsp;500&nbsp;DH, sinon 45&nbsp;DH.</p>
 <p><a href="{go}">Voir sur Kouta Deals</a></p>
+</body>
+</html>
+"""
+
+PYJ_PAGE = u"""<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title} &middot; Kouta Deals</title>
+<meta name="description" content="{mdesc}">
+<link rel="canonical" href="{url}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kouta Deals">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{mdesc}">
+<meta property="og:url" content="{url}">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:image" content="{img}">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{jsonld}</script>
+<script>if(!/bot|crawl|spider|slurp|facebookexternalhit|whatsapp|preview/i.test(navigator.userAgent))location.replace({gojs});</script>
+<noscript><meta http-equiv="refresh" content="0; url={go}"></noscript>
+<style>body{{margin:0;background:#FBF6F1;color:#3E322C;padding:40px 24px;
+  font-family:Georgia,"Times New Roman",serif;text-align:center}}
+a{{color:#B08D57}} p{{max-width:640px;margin:0 auto 1em;text-align:left;line-height:1.7}}
+ul{{list-style:none;margin:24px auto;padding:0;display:flex;flex-wrap:wrap;gap:16px;justify-content:center;max-width:900px}}
+li{{width:150px}} li a{{display:block;text-decoration:none;color:#3E322C;font-size:.85em}}
+li img{{width:150px;height:200px;object-fit:cover;display:block;margin-bottom:6px}}
+li span{{display:block}}</style>
+</head>
+<body>
+<h1 style="font-size:1.4em;font-weight:normal">{title}</h1>
+<p>{intro}</p>
+<ul>
+{items}</ul>
+<p style="text-align:center"><a href="{go}">Voir tous les pyjamas sur Kouta Deals</a></p>
 </body>
 </html>
 """
@@ -1948,6 +2053,10 @@ footer .hours { max-width:34em; margin-inline:auto; font-size:12.5px; }
         font-size:11.5px; letter-spacing:.12em; text-transform:uppercase;
         color:var(--gold); cursor:pointer; }
 .count { text-align:center; font-size:12px; color:var(--muted); letter-spacing:.08em; padding-top:14px; }
+.subintro { max-width:600px; margin:20px auto 4px; padding:0 4px; }
+.subintro h2 { font-family:var(--display); font-weight:400; font-size:clamp(20px,5.4vw,26px);
+               line-height:1.25; letter-spacing:.02em; color:var(--deep); text-align:center; margin:0 0 12px; }
+.subintro p { font-size:14px; line-height:1.7; margin:0; text-align:left; }
 
 .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:20px; padding-block:18px; }
 .card { background:var(--surface); border:1px solid var(--line); border-radius:3px;
@@ -2215,6 +2324,7 @@ footer .social { margin:14px 0 4px; }
     </div>
     <div class="subs" id="subs" hidden></div>
     <p class="count" id="count"></p>
+    <div class="subintro" id="subintro" hidden>{{PYJINTRO}}</div>
     <p class="nores" id="nores" hidden>Aucun article ne correspond &agrave; votre recherche.<br>
       <button class="noresclr" id="noresclr" type="button">Effacer la recherche</button></p>
     <div class="grid" id="grid">
@@ -2248,6 +2358,7 @@ footer .social { margin:14px 0 4px; }
   var home=document.getElementById('home'), catv=document.getElementById('cat'),
       cartv=document.getElementById('cart');
   var cards=[].slice.call(document.querySelectorAll('.card'));
+  var subintro=document.getElementById('subintro');
   var ctitle=document.getElementById('ctitle'), filters=document.getElementById('filters'),
       count=document.getElementById('count');
   var rows=document.getElementById('rows'), total=document.getElementById('total'),
@@ -2519,7 +2630,13 @@ footer .social { margin:14px 0 4px; }
     if(dec) dec.disabled=true;
   });
 
+  function pyjView(){
+    var on = !cur.q && cur.sub==='pyjamas' && FAMS[cur.fam] && FAMS[cur.fam].k==='nuit';
+    if(subintro) subintro.hidden=!on;
+    if(!cur.q && FAMS[cur.fam] && FAMS[cur.fam].k==='nuit') ctitle.textContent=on?'Pyjamas femme':FAMS[cur.fam].t;
+  }
   function apply(){
+    pyjView();
     var n=0, shown=0, firstSold=null;
     cards.forEach(function(c){
       var on = cur.q
@@ -2528,6 +2645,7 @@ footer .social { margin:14px 0 4px; }
                   && (!cur.sub || c.dataset.sub===cur.sub)
                   && (cur.f==='all'||c.dataset.season===cur.f||c.dataset.season==='*')
                   && (!cur.sz.length||cur.sz.some(function(z){ return sizesOf(c).indexOf(z)>=0; })));
+      if(on && !cur.q && cur.sub==='pyjamas' && c.dataset.sold==='1') on=false;
       c.hidden=!on;
       if(on){
         shown++;
